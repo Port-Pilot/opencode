@@ -1147,7 +1147,7 @@ describe("SessionProjector", () => {
 
       const rawBytes = Buffer.from("externalized-media-payload")
       const base64 = rawBytes.toString("base64")
-      const hash = "a".repeat(64)
+      const hash = BlobStore.Hash.make("a".repeat(64))
       const uri = `media:${hash}`
       // Only media:<hash> is a ref; a plain path that looks like a media URL is left alone.
       const pathUri = `/api/media/${hash}`
@@ -1497,7 +1497,7 @@ describe("SessionProjector", () => {
       const bus = yield* Bus.Service
       const inbox = yield* SessionInbox.Service
       const store = yield* SessionStore.Service
-      const hash = SessionBlob.hashBytes(png)
+      const hash = BlobStore.Bytes.of(png).hash
       const uri = SessionStored.ref(hash)
       const id = SessionMessage.ID.make("msg_media_user")
       const files = [attachment("shot.png"), attachment("copy.png")]
@@ -1612,7 +1612,7 @@ describe("SessionProjector", () => {
         .values({
           id: video,
           session_id: sessionID,
-          hash: yield* blobs.stage(png),
+          hash: BlobStore.Bytes.of(png).hash,
           mime: "image/png",
           bytes: png.byteLength,
           time_created: 0,
@@ -1634,7 +1634,7 @@ describe("SessionProjector", () => {
       expect(yield* db.select({ id: BlobV2Table.id }).from(BlobV2Table).all().pipe(Effect.orDie)).toEqual([
         { id: video },
       ])
-      expect(yield* Effect.promise(() => fs.stat(blobs.path(SessionBlob.hashBytes(png))).then(() => true))).toBe(true)
+      expect(yield* Effect.promise(() => fs.stat(blobs.path(BlobStore.Bytes.of(png).hash)).then(() => true))).toBe(true)
     }).pipe(Effect.provide(mediaBlob)),
   )
 
@@ -1662,13 +1662,15 @@ describe("SessionProjector", () => {
       const message = (yield* store.message(id))!.message
       const paths = SessionBlob.attachmentPaths(blobs, [message])
       const [image, text] = (message.type === "user" ? message.files : undefined) as FileAttachment[]
-      const stored = blobs.path(SessionBlob.hashBytes(png))
+      const stored = blobs.path(BlobStore.Bytes.of(png).hash)
       expect(paths.get(image!)).toBe(stored)
       expect(paths.has(text!)).toBe(false)
       expect((yield* Effect.promise(() => fs.stat(stored))).mode & 0o222).toBe(0)
       // The path follows the bytes, not the cache: stored bytes no read went through still get theirs.
       const other = Buffer.from("never hydrated")
-      const otherPath = blobs.path(yield* blobs.stage(other))
+      const otherBytes = BlobStore.Bytes.of(other)
+      yield* blobs.stage(otherBytes)
+      const otherPath = blobs.path(otherBytes.hash)
       const fresh = SessionMessage.User.make({
         id,
         type: "user",
@@ -1702,10 +1704,10 @@ describe("SessionProjector", () => {
 
       yield* bus.publish(SessionEvent.RevertEvent.Committed, { sessionID, to: reverted })
       expect((yield* refRows).map((ref) => ({ message: ref.message, hash: ref.hash }))).toEqual([
-        { message: kept, hash: SessionBlob.hashBytes(png) },
+        { message: kept, hash: BlobStore.Bytes.of(png).hash },
       ])
       expect(yield* db.select({ hash: BlobV2Table.hash }).from(BlobV2Table).all().pipe(Effect.orDie)).toEqual([
-        { hash: SessionBlob.hashBytes(png) },
+        { hash: BlobStore.Bytes.of(png).hash },
       ])
     }).pipe(Effect.provide(mediaBlob)),
   )
@@ -2059,7 +2061,7 @@ describe("SessionProjector", () => {
 
   it.effect("splits inline media out of a session_part tool row for offline blob backfills", () =>
     Effect.sync(() => {
-      const hash = SessionBlob.hashBytes(png)
+      const hash = BlobStore.Bytes.of(png).hash
       const split = SessionBlob.split({
         type: "tool",
         id: "call_shot",
@@ -2072,7 +2074,7 @@ describe("SessionProjector", () => {
         },
       })
       expect(split.moved).toBe(true)
-      expect(split.blobs).toEqual([{ hash, mime: "image/png", data: png }])
+      expect(split.blobs.map((blob) => blob.hash)).toEqual([hash])
       expect(split.data).toMatchObject({
         type: "tool",
         state: {
@@ -2281,7 +2283,7 @@ describe("SessionProjector", () => {
         boundary: { type: "through", messageID: boundary },
       })
 
-      const hash = SessionBlob.hashBytes(png)
+      const hash = BlobStore.Bytes.of(png).hash
       const uri = SessionStored.ref(hash)
       const childRows = yield* messageRows(db, childID)
       const childFull = yield* SessionHistory.withParts(db, childRows)
@@ -2431,7 +2433,7 @@ describe("SessionProjector", () => {
       const childRows = yield* messageRows(db, childID)
       expect(JSON.stringify(yield* SessionHistory.withParts(db, childRows))).not.toContain(png.toString("base64"))
       expect((yield* refRows).map((ref) => ({ session: ref.session, message: ref.message, hash: ref.hash }))).toEqual([
-        { session: childID, message: childRows[0]!.id, hash: SessionBlob.hashBytes(png) },
+        { session: childID, message: childRows[0]!.id, hash: BlobStore.Bytes.of(png).hash },
       ])
       yield* bus.publish(SessionEvent.Deleted, { sessionID })
       expect(withoutIDs(yield* store.messages({ sessionID: childID, order: "asc" }))).toEqual(withoutIDs(parent))
@@ -2475,7 +2477,7 @@ describe("SessionProjector", () => {
       const bus = yield* Bus.Service
       const store = yield* SessionStore.Service
       const messageID = SessionMessage.ID.make("msg_legacy_media_rewritten")
-      const hash = SessionBlob.hashBytes(png)
+      const hash = BlobStore.Bytes.of(png).hash
       yield* db
         .insert(SessionMessageTable)
         .values(hybridRow(messageID, [inlineShot], { created, completed: created }))

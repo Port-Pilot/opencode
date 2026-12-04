@@ -44,7 +44,6 @@ import { Flag } from "@opencode/core/flag"
 import { Document, Info } from "@opencode/schema/config"
 import { ConfigExperimental } from "@opencode/schema/config/experimental"
 import { SessionStored } from "@opencode/core/session/stored"
-import { SessionBlob } from "@opencode/core/session/blob"
 import { SessionTransfer } from "@opencode/core/session/transfer"
 import { PromptInput } from "@opencode/schema/prompt-input"
 
@@ -619,7 +618,7 @@ describe("Session.prompt", () => {
       yield* setup
       const child = yield* forkInlineParent("ses_fork_media", mediaDirectory)
 
-      const hash = SessionBlob.hashBytes(Buffer.from(pngBase64, "base64"))
+      const hash = BlobStore.Bytes.of(Buffer.from(pngBase64, "base64")).hash
       expect(child.data).toMatchObject({ files: [{ uri: SessionStored.ref(hash), mime: "image/png" }] })
       expect(yield* refRows).toEqual([{ session: child.session_id, message: child.id, seq: 1, hash }])
     }),
@@ -668,7 +667,7 @@ describe("Session.prompt", () => {
       const session = yield* Session.Service
       const transfer = yield* SessionTransfer.Service
       // A blob no session references, awaiting sweep; the import names it but never held its bytes.
-      const orphan = "d".repeat(64)
+      const orphan = BlobStore.Hash.make("d".repeat(64))
       yield* db
         .insert(BlobV2Table)
         .values({
@@ -690,7 +689,7 @@ describe("Session.prompt", () => {
         location: { directory: AbsolutePath.make(mediaDirectory) },
       })
 
-      const hash = SessionBlob.hashBytes(Buffer.from(pngBase64, "base64"))
+      const hash = BlobStore.Bytes.of(Buffer.from(pngBase64, "base64")).hash
       expect((yield* refRows).map((ref) => ({ session: ref.session, hash: ref.hash }))).toEqual([
         { session: imported.id, hash },
       ])
@@ -717,7 +716,7 @@ describe("Session.prompt", () => {
         location: { directory: AbsolutePath.make("/project") },
       })
 
-      const hash = SessionBlob.hashBytes(Buffer.from(pngBase64, "base64"))
+      const hash = BlobStore.Bytes.of(Buffer.from(pngBase64, "base64")).hash
       const inboxRow = yield* db
         .select()
         .from(SessionInboxTable)
@@ -767,7 +766,7 @@ describe("Session.prompt", () => {
       const media = yield* imported("ses_import_media", mediaDirectory)
       const plain = yield* imported("ses_import_plain", "/project")
 
-      const hash = SessionBlob.hashBytes(Buffer.from(pngBase64, "base64"))
+      const hash = BlobStore.Bytes.of(Buffer.from(pngBase64, "base64")).hash
       const uri = SessionStored.ref(hash)
       const mediaRows = yield* rows(media.id)
       expect(mediaRows.map((row) => row.data)).toMatchObject([

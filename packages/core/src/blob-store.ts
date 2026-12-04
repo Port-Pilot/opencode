@@ -35,6 +35,22 @@ export class UnavailableError extends Schema.TaggedError<UnavailableError>()("Bl
   message: Schema.String,
 }) {}
 
+/** The hex SHA-256 of some bytes, which names the file they are stored in. */
+export const Hash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/u)).pipe(Schema.brand("BlobStore.Hash"))
+export type Hash = typeof Hash.Type
+
+/** Bytes with their hash. Only {@link Bytes.of} makes one, so the hash always matches the bytes. */
+export class Bytes {
+  private constructor(
+    readonly data: Uint8Array,
+    readonly hash: Hash,
+  ) {}
+
+  static of(data: Uint8Array) {
+    return new Bytes(data, Hash.make(createHash("sha256").update(data).digest("hex")))
+  }
+}
+
 /** Every blob is a file here, named by the SHA-256 of its bytes and shared by blobs with the same bytes; the table holds what's known about each blob. */
 export const DIRECTORY = "blobs"
 const LIST_LIMIT = 50
@@ -56,17 +72,17 @@ export interface Interface {
   /** False where blobs can't be stored, such as a Durable Object with no local disk. */
   readonly supported: boolean
   /** Where the bytes with this hash live. Shared by every blob with them and read-only, so copy it before editing. */
-  readonly path: (hash: string) => string
+  readonly path: (hash: Hash) => string
   /**
-   * Makes sure the bytes are on disk under their hash and returns it, without adding a blob. Session media stage their
+   * Makes sure the bytes are on disk under their hash, without adding a blob. Session media stage their
    * bytes this way before the transaction that adds their row, so the write lock is never held for file writes.
    */
-  readonly stage: (bytes: Uint8Array, hash?: string) => Effect.Effect<string, UnavailableError>
+  readonly stage: (bytes: Bytes) => Effect.Effect<void, UnavailableError>
   /**
    * Hands over hashes whose rows were deleted inside a transaction that may still roll back. Each file goes shortly
    * after, once a fresh transaction finds no row with its hash.
    */
-  readonly release: (hashes: Iterable<string>) => Effect.Effect<void>
+  readonly release: (hashes: Iterable<Hash>) => Effect.Effect<void>
   /** Stores the stream as a new blob, flushed before it returns. A failed write leaves no blob. */
   readonly write: <E>(
     stream: Stream.Stream<Uint8Array, E>,
@@ -101,7 +117,7 @@ const layer = Layer.effect(
     const global = yield* Global.Service
     const db = (yield* Database.Service).db
     const directory = path.join(global.data, DIRECTORY)
-    const file = (hash: string) => path.join(directory, hash)
+    const file = (hash: Hash) => path.join(directory, hash)
     const missing = (id: string) => new NotFoundError({ id, message: `Blob not found: ${id}` })
     const readFile = (target: string, range: Range) =>
       fs.stream(target, { offset: range.offset, bytesToRead: range.length })
@@ -112,15 +128,17 @@ const layer = Layer.effect(
       fs.chmod(target, 0o600).pipe(Effect.ignore, Effect.andThen(fs.remove(target, { force: true })), Effect.ignore)
     // A file already there has the same bytes, so the new one is dropped rather than renamed over it; that includes
     // losing a race to another write of the same bytes.
-    const publish = (part: string, hash: string) =>
+    const publish = (part: string, hash: Hash) =>
       Effect.gen(function* () {
         if (yield* exists(file(hash))) return yield* unlink(part)
         yield* fs.chmod(part, 0o400).pipe(Effect.ignore)
-        yield* fs.rename(part, file(hash)).pipe(
-          Effect.catch((error) =>
-            exists(file(hash)).pipe(Effect.flatMap((there) => (there ? unlink(part) : Effect.fail(error)))),
-          ),
-        )
+        yield* fs
+          .rename(part, file(hash))
+          .pipe(
+            Effect.catch((error) =>
+              exists(file(hash)).pipe(Effect.flatMap((there) => (there ? unlink(part) : Effect.fail(error)))),
+            ),
+          )
       })
 
     const find = Effect.fnUntraced(function* (id: ID) {
@@ -254,7 +272,7 @@ const layer = Layer.effect(
             ),
           )
           yield* handle.sync.pipe(Effect.mapError(unavailable))
-          return { bytes: total.bytes, hash: hash.digest("hex") }
+          return { bytes: total.bytes, hash: Hash.make(hash.digest("hex")) }
         }),
       )
       const head = yield* readFile(part, { offset: 0, length: 64 }).pipe(
@@ -291,11 +309,10 @@ const layer = Layer.effect(
       return toInfo(row)
     })
 
-    const stage = Effect.fn("BlobStore.stage")(function* (bytes: Uint8Array, known?: string) {
-      const hash = known ?? createHash("sha256").update(bytes).digest("hex")
+    const stage = Effect.fn("BlobStore.stage")(function* (bytes: Bytes) {
+      const hash = bytes.hash
       // Files stored before they were made read-only become so here, before a session hands their path out.
-      if (yield* exists(file(hash)))
-        return yield* fs.chmod(file(hash), 0o400).pipe(Effect.ignore, Effect.as(hash))
+      if (yield* exists(file(hash))) return yield* fs.chmod(file(hash), 0o400).pipe(Effect.ignore)
       const part = path.join(directory, ID.create() + ".part")
       const unavailable = (cause: unknown) =>
         new UnavailableError({ message: `Could not store blob bytes ${hash}: ${String(cause)}` })
@@ -303,20 +320,19 @@ const layer = Layer.effect(
         Effect.gen(function* () {
           yield* fs.makeDirectory(directory, { recursive: true }).pipe(Effect.mapError(unavailable))
           const handle = yield* fs.open(part, { flag: "w", mode: 0o600 }).pipe(Effect.mapError(unavailable))
-          yield* handle.writeAll(bytes).pipe(Effect.mapError(unavailable))
+          yield* handle.writeAll(bytes.data).pipe(Effect.mapError(unavailable))
           yield* handle.sync.pipe(Effect.mapError(unavailable))
         }),
       ).pipe(Effect.onError(() => unlink(part)))
       yield* publish(part, hash).pipe(Effect.mapError(unavailable))
-      return hash
     })
 
     // Session media delete their rows inside larger transactions that may still roll back, so they hand the hashes
     // here and the files go after: each in its own write transaction that rechecks no row names it, so a write
     // committing a row with those bytes can't race it. Only hashes released here are touched, never the whole folder,
     // since other databases in the same data folder may use files this one doesn't know.
-    const released = new Set<string>()
-    const release = (hashes: Iterable<string>) =>
+    const released = new Set<Hash>()
+    const release = (hashes: Iterable<Hash>) =>
       Effect.sync(() => {
         for (const hash of hashes) released.add(hash)
       })
@@ -349,9 +365,7 @@ const layer = Layer.effect(
     const write = <E>(stream: Stream.Stream<Uint8Array, E>, options: WriteOptions = {}) =>
       Effect.suspend(() => {
         const id = ID.create()
-        return store(id, stream, options).pipe(
-          Effect.onError(() => unlink(path.join(directory, id + ".part"))),
-        )
+        return store(id, stream, options).pipe(Effect.onError(() => unlink(path.join(directory, id + ".part"))))
       }).pipe(Effect.withSpan("BlobStore.write"))
 
     return Service.of({ supported: true, path: file, stage, release, write, get, list, content, update, remove })

@@ -138,10 +138,11 @@ const layer = Layer.effect(
                       yield* Effect.forEach(
                         stored,
                         (message, i) =>
-                          SessionBlob.recordHashes(
+                          SessionBlob.recordRefs(
                             db,
                             { sessionID, messageID: message.id, seq: message.seq },
-                            new Map(split[i]!.blobs.map((blob) => [blob.hash, { mime: blob.mime }])),
+                            message.data,
+                            new Set(split[i]!.blobs.map((blob) => blob.hash)),
                           ),
                         { discard: true },
                       )

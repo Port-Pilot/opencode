@@ -8,7 +8,7 @@ import { Flag } from "@opencode/core/flag"
 import { Image } from "@opencode/core/image"
 import { LocationServiceMap } from "@opencode/core/location-service-map"
 import { Session } from "@opencode/core/session"
-import { SessionBlob } from "@opencode/core/session/blob"
+import { BlobStore } from "@opencode/core/blob-store"
 import { SessionRunnerModel } from "@opencode/core/session/runner/model"
 import { BlobV2Table } from "@opencode/core/blob-store/sql"
 import { SessionMessageTable } from "@opencode/core/session/sql"
@@ -28,7 +28,7 @@ import { imagePassthrough } from "../../core/test/lib/image"
 import { createEmbeddedRoutes } from "../src/routes"
 
 const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-const pngHash = SessionBlob.hashBytes(Buffer.from(pngBase64, "base64"))
+const pngHash = BlobStore.Bytes.of(Buffer.from(pngBase64, "base64")).hash
 
 const runChannel = (channel: "dev" | "latest") =>
   Effect.gen(function* () {
