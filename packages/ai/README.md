@@ -17,7 +17,10 @@ console.log(await ai.text(input)) // just the answer's text
 const response = await ai.generate(input) // { message, usage?, finish }
 console.log(Message.text(response.message), response.usage?.totalTokens, response.finish.reason)
 // also Message.reasoning(response.message), Message.toolCalls(response.message)
-const generated = await ai.image.generate({ model: openai.model("gpt-image-2", { api: "openai-images" }), prompt: "A lighthouse" })
+const generated = await ai.image.generate({
+  model: openai.model("gpt-image-2", { api: "openai-images" }),
+  prompt: "A lighthouse",
+})
 await ai.write(generated.images[0], "./lighthouse.png") // also ai.file(path), ai.bytes(asset), ai.base64(asset), ai.materialize(asset)
 for await (const event of ai.stream(ai.request(input))) {
   // StreamEvent
@@ -153,7 +156,8 @@ history works with or without `freeform`.
 ### Structured output
 
 Pass `schema` to `object`, `generate`, `stream` or `loop`. The model must answer through a hidden tool call, decoded
-into `object` (typed from an Effect Schema, or an unvalidated `unknown` for a raw JSON Schema object). In the returned
+into `object` (typed from an Effect Schema or a Standard Schema such as Zod, Valibot or ArkType, or an unvalidated
+`unknown` for a raw JSON Schema object). A Standard Schema must implement Standard JSON Schema, as for tools. In the returned
 `message` the hidden call becomes a text part holding the answer's JSON, as a native JSON mode would have written it,
 so the message can go straight into the history and later turns can refer to the answer:
 
@@ -1397,7 +1401,10 @@ const program = Effect.gen(function* () {
   response.language // the provider's own value, lowercased ("en", "eng", "english", "en_us")
 
   // Text deltas as the model transcribes, then one finish carrying the whole transcript.
-  yield* Transcription.stream({ model: openai.model("gpt-4o-mini-transcribe", { api: "openai-transcription" }), audio }).pipe(
+  yield* Transcription.stream({
+    model: openai.model("gpt-4o-mini-transcribe", { api: "openai-transcription" }),
+    audio,
+  }).pipe(
     Stream.tap((event) => (event.type === "text-delta" ? Console.log(event.delta) : Effect.void)),
     Stream.runDrain,
   )
@@ -1758,7 +1765,7 @@ Normalized cache usage is read back into `response.usage.cacheReadInputTokens` a
 
 ## Providers
 
-A provider is a function from settings to a provider value. Settings are the connection keys (`apiKey`, `baseURL`, `headers`, `body`) plus the provider's own settings; every other key is sent as a provider option. `provider.model(id)` returns a model on the provider's first language API, and `provider.model(id, { api })` picks another API by name. The model holds its API with the host's base URL, auth and `providerMetadata` key. Making a provider reads nothing: API keys and other environment fallbacks (`AWS_REGION`, Google Vertex's project and location) are read when a request is sent, and bad settings fail that request with a typed error.
+A provider is a function from settings to a provider value. Settings are the connection keys (`apiKey`, `baseURL`, `headers`, `body`) plus the provider's own settings and typed provider options; any other key is a type error, so other provider options go in `providerOptions` (`openai({ providerOptions: { custom: true } })`), sent on every request. A package path's `model(modelID, settings)` takes settings as config files write them: every key it doesn't read is sent as a provider option. `provider.model(id)` returns a model on the provider's first language API, and `provider.model(id, { api })` picks another API by name. The model holds its API with the host's base URL, auth and `providerMetadata` key. Making a provider reads nothing: API keys and other environment fallbacks (`AWS_REGION`, Google Vertex's project and location) are read when a request is sent, and bad settings fail that request with a typed error.
 
 ```ts
 import { OpenAI, CloudflareAIGateway } from "@opencode/ai/providers"

@@ -90,11 +90,10 @@ export interface OpenRouterEmbeddingOptions {
   readonly user?: string
 }
 
-export type Settings<Options = OpenRouterProviderOptionsInput> = ProviderPackage.Settings &
-  Options & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings<Options = OpenRouterProviderOptionsInput> = Provider.Settings<Options> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 const SharedOptions = Schema.Struct({
   models: lenient(Schema.Array(Schema.String)),

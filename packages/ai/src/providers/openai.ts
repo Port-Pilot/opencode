@@ -51,14 +51,13 @@ export const imageGeneration = (options: ImageGenerationOptions = {}) =>
     },
   })
 
-export type Settings = ProviderPackage.Settings &
-  OpenAIProviderOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-    readonly organization?: string
-    readonly project?: string
-    readonly queryParams?: Readonly<Record<string, string>>
-  }
+export type Settings = Provider.Settings<OpenAIProviderOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+  readonly organization?: string
+  readonly project?: string
+  readonly queryParams?: Readonly<Record<string, string>>
+}
 
 const options = (modelID: string) => ({ providerOptions: openAIDefaultOptions(modelID) })
 

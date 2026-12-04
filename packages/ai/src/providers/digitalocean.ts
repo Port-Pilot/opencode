@@ -10,8 +10,9 @@ import { Protocol } from "../route/protocol.js"
 import type { OpenAIProviderOptionsInput } from "./openai-options.js"
 import { statelessResponses, type OpenResponsesProviderOptionsInput } from "./open-responses-options.js"
 
-export type Settings<Options = OpenAIProviderOptionsInput> = ProviderPackage.Settings &
-  Options & { readonly apiKey?: string | false }
+export type Settings<Options = OpenAIProviderOptionsInput> = Provider.Settings<Options> & {
+  readonly apiKey?: string | false
+}
 
 export const protocol = Protocol.make({
   id: "digitalocean-chat",

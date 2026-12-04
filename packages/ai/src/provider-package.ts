@@ -12,21 +12,26 @@ export interface Settings extends Readonly<Record<string, unknown>> {
 }
 
 export interface Definition<
-  ProviderSettings extends Settings = Settings,
+  ProviderSettings extends object = Settings,
   Options extends ProviderOptions = ProviderOptions,
   Compact extends CompactionOperations | undefined = CompactionOperations | undefined,
 > {
-  readonly model: (modelID: string, settings: ProviderSettings) => LanguageModel<Options, Compact>
+  readonly model: (modelID: string, settings: ProviderSettings & Settings) => LanguageModel<Options, Compact>
 }
 
-/** A provider's `model` export. Settings are optional when every key is optional. */
+/**
+ * A provider's `model` export: the provider's settings plus any other key, sent as a provider option. Settings are
+ * optional when every key is optional.
+ */
 export type Model<
-  ProviderSettings extends Settings = Settings,
+  ProviderSettings extends object = Settings,
   Options extends ProviderOptions = ProviderOptions,
   Compact extends CompactionOperations | undefined = CompactionOperations | undefined,
 > = (
   modelID: string,
-  ...settings: {} extends ProviderSettings ? [settings?: ProviderSettings] : [settings: ProviderSettings]
+  ...settings: {} extends ProviderSettings
+    ? [settings?: ProviderSettings & Settings]
+    : [settings: ProviderSettings & Settings]
 ) => LanguageModel<Options, Compact>
 
 export * as ProviderPackage from "./provider-package.js"

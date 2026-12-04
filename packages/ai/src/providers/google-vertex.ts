@@ -43,8 +43,7 @@ export interface Location {
 }
 
 /** Gemini, Interactions, images and embeddings take project credentials or an Express Mode API key. */
-export type Settings<Options = GeminiProviderOptionsInput> = ProviderPackage.Settings &
-  Options &
+export type Settings<Options = GeminiProviderOptionsInput> = Provider.Settings<Options> &
   Location &
   (
     | { readonly accessToken?: string; readonly apiKey?: never }
@@ -52,8 +51,7 @@ export type Settings<Options = GeminiProviderOptionsInput> = ProviderPackage.Set
   )
 
 /** Chat, Responses, Anthropic Messages and Mistral take project credentials only. */
-export type OAuthSettings<Options> = ProviderPackage.Settings &
-  Options &
+export type OAuthSettings<Options> = Provider.Settings<Options> &
   Location & {
     readonly accessToken?: string
     readonly apiKey?: never

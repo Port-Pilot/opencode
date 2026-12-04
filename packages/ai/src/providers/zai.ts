@@ -5,11 +5,10 @@ import { Provider } from "../provider.js"
 
 export type ChatOptionsInput = ZAIChat.OptionsInput
 
-export type Settings = ProviderPackage.Settings &
-  ChatOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings = Provider.Settings<ChatOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 export type { ZAIImageOptions } from "../protocols/zai-images.js"
 

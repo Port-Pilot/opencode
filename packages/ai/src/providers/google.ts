@@ -22,11 +22,10 @@ export type GeminiProviderOptionsInput = Gemini.ProviderOptionsInput
 export type GoogleInteractionsOptionsInput = GoogleInteractions.OptionsInput
 export type GoogleDecisionsOptionsInput = GoogleDecisions.OptionsInput
 
-export type Settings = ProviderPackage.Settings &
-  Gemini.ProviderOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings = Provider.Settings<Gemini.ProviderOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 export const google = Provider.make({
   id: "google",

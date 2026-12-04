@@ -9,8 +9,7 @@ export type AnthropicOptionsInput = AnthropicMessages.OptionsInput
 export type AnthropicProviderOptionsInput = AnthropicMessages.ProviderOptionsInput
 export type AnthropicThinkingInput = AnthropicMessages.ThinkingInput
 
-export type Settings = ProviderPackage.Settings &
-  AnthropicMessages.ProviderOptionsInput &
+export type Settings = Provider.Settings<AnthropicMessages.ProviderOptionsInput> &
   (
     | { readonly apiKey?: string | false; readonly authToken?: never }
     | { readonly apiKey?: never; readonly authToken?: string }

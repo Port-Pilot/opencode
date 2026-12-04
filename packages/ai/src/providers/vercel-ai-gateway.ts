@@ -88,7 +88,7 @@ export type ProviderOptionsInput = OpenResponsesProviderOptionsInput &
     readonly cacheAnchorItems?: number
   }
 
-export type Settings = ProviderPackage.Settings & ProviderOptionsInput & { readonly apiKey?: string | false }
+export type Settings = Provider.Settings<ProviderOptionsInput> & { readonly apiKey?: string | false }
 
 const GatewayOptionsSchema = Schema.Struct({
   gateway: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),

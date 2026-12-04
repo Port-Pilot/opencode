@@ -9,8 +9,10 @@ const COMPATIBILITY_BASE_URL = "https://api.cohere.ai/compatibility/v1"
 
 export type ChatOptionsInput = { readonly reasoningEffort?: OpenString<"none" | "high"> }
 export type ProviderOptions = CohereChat.ProviderOptionsInput & ChatOptionsInput
-export type Settings<Options = CohereChat.ProviderOptionsInput> = ProviderPackage.Settings &
-  Options & { readonly apiKey?: string | false; readonly baseURL?: string }
+export type Settings<Options = CohereChat.ProviderOptionsInput> = Provider.Settings<Options> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 export const cohere = Provider.make({
   id: "cohere",

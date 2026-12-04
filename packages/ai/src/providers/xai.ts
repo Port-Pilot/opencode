@@ -11,11 +11,10 @@ import type { OpenAIOptionsInput } from "./openai-options.js"
 export type XAIProviderOptionsInput = OpenAIOptionsInput &
   XAIResponses.OptionsInput & { readonly contextManagement?: never }
 
-export type Settings = ProviderPackage.Settings &
-  XAIProviderOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings = Provider.Settings<XAIProviderOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 export type { XAIImageOptions } from "../protocols/xai-images.js"
 export type { XAIVideoOptions } from "../protocols/xai-video.js"

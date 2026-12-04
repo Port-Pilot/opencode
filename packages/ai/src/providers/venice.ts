@@ -6,12 +6,11 @@ import { statelessResponses, type OpenResponsesProviderOptionsInput } from "./op
 
 export type ChatOptionsInput = VeniceChat.OptionsInput
 
-export type Settings<Options = ChatOptionsInput> = ProviderPackage.Settings &
-  Options & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-    readonly queryParams?: Readonly<Record<string, string>>
-  }
+export type Settings<Options = ChatOptionsInput> = Provider.Settings<Options> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+  readonly queryParams?: Readonly<Record<string, string>>
+}
 
 export const venice = ({ queryParams, ...settings }: Settings<Readonly<Record<string, unknown>>> = {}) =>
   Provider.make({

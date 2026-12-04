@@ -5,13 +5,12 @@ import { statelessResponses, type OpenResponsesProviderOptionsInput } from "./op
 
 export type { OpenResponsesOptionsInput, OpenResponsesProviderOptionsInput } from "./open-responses-options.js"
 
-export type Settings = ProviderPackage.Settings &
-  OpenResponsesProviderOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL: string
-    /** The provider models report and `providerMetadata` is keyed by. */
-    readonly provider?: string
-  }
+export type Settings = Provider.Settings<OpenResponsesProviderOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL: string
+  /** The provider models report and `providerMetadata` is keyed by. */
+  readonly provider?: string
+}
 
 /** A host that serves Open Responses at `baseURL`. */
 export const openaiCompatibleResponses = ({ provider, ...settings }: Partial<Settings> = {}) =>

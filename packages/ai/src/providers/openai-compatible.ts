@@ -6,13 +6,12 @@ import type { ProviderPackage } from "../provider-package.js"
 import { Provider } from "../provider.js"
 import type { OpenAIProviderOptionsInput } from "./openai-options.js"
 
-export type Settings = ProviderPackage.Settings &
-  OpenAIProviderOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL: string
-    /** The provider models report and `providerMetadata` is keyed by. */
-    readonly provider?: string
-  }
+export type Settings = Provider.Settings<OpenAIProviderOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL: string
+  /** The provider models report and `providerMetadata` is keyed by. */
+  readonly provider?: string
+}
 
 /** A host that serves the OpenAI API at `baseURL`. */
 export const openaiCompatible = ({ provider, ...settings }: Partial<Settings> = {}) =>

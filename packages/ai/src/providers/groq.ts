@@ -16,11 +16,10 @@ export type ProviderOptions = Pick<OpenAIProviderOptionsInput, "reasoningEffort"
   readonly user?: string
 }
 
-export type Settings = ProviderPackage.Settings &
-  ProviderOptions & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings = Provider.Settings<ProviderOptions> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 const Options = Schema.Struct({
   includeReasoning: Schema.optional(Schema.Boolean),

@@ -1,8 +1,7 @@
 import { SystemOne } from "../protocols/system-one.js"
-import type { ProviderPackage } from "../provider-package.js"
 import { Provider } from "../provider.js"
 
-export type Settings = ProviderPackage.Settings & { readonly apiKey?: string | false }
+export type Settings = Provider.Settings & { readonly apiKey?: string | false }
 
 export const opencode = Provider.make({
   id: "opencode",

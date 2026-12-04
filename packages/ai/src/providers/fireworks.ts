@@ -4,11 +4,10 @@ import type { ProviderPackage } from "../provider-package.js"
 import { Provider } from "../provider.js"
 import type { OpenAIProviderOptionsInput } from "./openai-options.js"
 
-export type Settings = ProviderPackage.Settings &
-  OpenAIProviderOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings = Provider.Settings<OpenAIProviderOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 export const fireworks = Provider.make({
   id: "fireworks",

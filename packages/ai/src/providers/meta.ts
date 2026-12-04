@@ -68,11 +68,10 @@ export const imageGeneration = (options: ImageGenerationOptions = {}) =>
     },
   })
 
-export type Settings = ProviderPackage.Settings &
-  ProviderOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings = Provider.Settings<ProviderOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 export const meta = Provider.make({
   id: "meta",

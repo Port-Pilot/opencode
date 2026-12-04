@@ -30,8 +30,7 @@ type GatewayOptions = {
   readonly collectLog?: boolean
 }
 
-export type Settings = ProviderPackage.Settings &
-  OpenAIProviderOptionsInput &
+export type Settings = Provider.Settings<OpenAIProviderOptionsInput> &
   GatewayURL &
   GatewayOptions & {
     readonly apiKey?: string | false

@@ -31,12 +31,11 @@ export type ResponsesOptionsInput = {
   readonly safetyIdentifier?: string
 }
 
-export type Settings<Options = ChatOptionsInput> = ProviderPackage.Settings &
-  Options & {
-    readonly apiKey?: string | false
-    /** Overrides the selected API's base URL, including its version prefix. */
-    readonly baseURL?: string
-  }
+export type Settings<Options = ChatOptionsInput> = Provider.Settings<Options> & {
+  readonly apiKey?: string | false
+  /** Overrides the selected API's base URL, including its version prefix. */
+  readonly baseURL?: string
+}
 
 const ChatOptions = Schema.Struct({
   reasoningEffort: Schema.optional(Schema.String),

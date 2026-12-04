@@ -1,8 +1,7 @@
 import { SeedanceVideo, VOLCENGINE_BASE_URL } from "../protocols/seedance-video.js"
-import type { ProviderPackage } from "../provider-package.js"
 import { Provider } from "../provider.js"
 
-export type Settings = ProviderPackage.Settings & {
+export type Settings = Provider.Settings & {
   readonly apiKey?: string | false
   readonly baseURL?: string
 }

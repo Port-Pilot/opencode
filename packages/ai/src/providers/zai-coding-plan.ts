@@ -8,12 +8,11 @@ export type ChatOptionsInput = ZAIChat.OptionsInput
 export type MessagesOptionsInput = ZAIMessages.OptionsInput
 export type ResponsesOptionsInput = { readonly reasoningEffort?: ZAIChat.ReasoningEffort }
 
-export type Settings<Options = ChatOptionsInput> = ProviderPackage.Settings &
-  Options & {
-    readonly apiKey?: string | false
-    /** Overrides the selected API's complete base URL. */
-    readonly baseURL?: string
-  }
+export type Settings<Options = ChatOptionsInput> = Provider.Settings<Options> & {
+  readonly apiKey?: string | false
+  /** Overrides the selected API's complete base URL. */
+  readonly baseURL?: string
+}
 
 export const zaiCodingPlan = Provider.make({
   id: "zai-coding-plan",

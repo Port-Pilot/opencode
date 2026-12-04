@@ -4,11 +4,10 @@ import { Provider } from "../provider.js"
 
 export type ProviderOptions = MistralChat.ProviderOptionsInput
 
-export type Settings = ProviderPackage.Settings &
-  ProviderOptions & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings = Provider.Settings<ProviderOptions> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 export const mistral = Provider.make({
   id: "mistral",

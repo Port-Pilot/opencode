@@ -12,11 +12,10 @@ export interface BasetenDecisionOptions {
   readonly max_len?: number
 }
 
-export type Settings = ProviderPackage.Settings &
-  OpenAIProviderOptionsInput & {
-    readonly apiKey?: string | false
-    readonly baseURL?: string
-  }
+export type Settings = Provider.Settings<OpenAIProviderOptionsInput> & {
+  readonly apiKey?: string | false
+  readonly baseURL?: string
+}
 
 // Baseten reads media only as parts in a user message inside `state.messages`, not in any of the System One
 // placements models.dev describes, so its decision protocol fixes that placement.

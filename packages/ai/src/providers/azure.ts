@@ -21,8 +21,7 @@ type AzureURL = AtLeastOne<{ readonly resourceName: string; readonly baseURL: st
 
 type AtLeastOne<T> = { [K in keyof T]: Required<Pick<T, K>> & Partial<Omit<T, K>> }[keyof T]
 
-export type Settings<Options = OpenAIProviderOptionsInput> = ProviderPackage.Settings &
-  Options &
+export type Settings<Options = OpenAIProviderOptionsInput> = Provider.Settings<Options> &
   AzureURL & {
     readonly apiKey?: string | false
     readonly apiVersion?: string

@@ -31,12 +31,11 @@ export type ResponsesOptionsInput = {
 
 export type ProviderOptionsInput = MessagesOptionsInput | ChatOptionsInput | ResponsesOptionsInput
 
-export type Settings<Options = MessagesOptionsInput> = ProviderPackage.Settings &
-  Options & {
-    readonly apiKey?: string | false
-    /** Overrides the selected API's base URL, including its version prefix. */
-    readonly baseURL?: string
-  }
+export type Settings<Options = MessagesOptionsInput> = Provider.Settings<Options> & {
+  readonly apiKey?: string | false
+  /** Overrides the selected API's base URL, including its version prefix. */
+  readonly baseURL?: string
+}
 
 export type { MiniMaxImageOptions, MiniMaxVideoOptions }
 
