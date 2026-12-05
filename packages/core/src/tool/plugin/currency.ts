@@ -99,7 +99,11 @@ export const Plugin = {
               .pipe(Effect.mapError((error) => new ToolFailure({ message: "Permission denied", error })))
 
             const currencies = yield* fetchSchema(http, `${API_BASE}/currencies`, CurrenciesResponse, "currencies")
-            return { currencies }
+            return {
+              output: { currencies },
+              content: `Supported currencies: ${Object.keys(currencies).length}`,
+              metadata: { count: Object.keys(currencies).length },
+            }
           }),
       })
 
@@ -122,7 +126,15 @@ export const Plugin = {
               })
               .pipe(Effect.mapError((error) => new ToolFailure({ message: "Permission denied", error })))
 
-            return yield* fetchSchema(http, buildConvertUrl(input), ConvertOutput, "exchange rates")
+            const result = yield* fetchSchema(http, buildConvertUrl(input), ConvertOutput, "exchange rates")
+            const summary = Object.entries(result.rates)
+              .map(([code, value]) => `${value} ${code}`)
+              .join(", ")
+            return {
+              output: result,
+              content: `${result.amount} ${result.base} (${result.date}): ${summary}`,
+              metadata: result,
+            }
           }),
       })
     })

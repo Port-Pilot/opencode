@@ -160,7 +160,7 @@ describe("currency tool plugin", () => {
       if (!tool) return yield* Effect.die("expected currency_currencies tool")
       const result = yield* tool.execute({}, toolContext)
       expect(requestedUrl).toBe("https://api.frankfurter.dev/v1/currencies")
-      expect(result).toEqual({ currencies: { USD: "United States Dollar", EUR: "Euro" } })
+      expect(result.output).toEqual({ currencies: { USD: "United States Dollar", EUR: "Euro" } })
     }),
   )
 
@@ -183,7 +183,7 @@ describe("currency tool plugin", () => {
         toolContext,
       )
       expect(requestedUrl).toBe("https://api.frankfurter.dev/v1/2026-01-15?amount=25&from=USD&to=EUR")
-      expect(result).toEqual({
+      expect(result.output).toEqual({
         amount: 25,
         base: "USD",
         date: "2026-01-15",
