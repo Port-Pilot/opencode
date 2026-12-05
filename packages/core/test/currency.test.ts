@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test"
 import { ToolFailure } from "@opencode/ai/effect"
-import type { ToolPlugin } from "@opencode/plugin/effect/tool"
 import { Agent } from "@opencode/core/agent"
 import { Flag } from "@opencode/core/flag"
 import { Permission } from "@opencode/core/permission"
@@ -81,7 +80,7 @@ const runToolPlugin = Effect.fnUntraced(function* (
   enabled: boolean,
   responder: (url: string) => Response,
 ) {
-  const tools = new Map<string, ToolPlugin.Definition<unknown, unknown>>()
+  const tools = new Map<string, Tool.Info>()
   const http = HttpClient.make((request) =>
     Effect.succeed(HttpClientResponse.fromWeb(request, responder(request.url))),
   )
@@ -90,10 +89,14 @@ const runToolPlugin = Effect.fnUntraced(function* (
       tool: {
         transform: (callback) => {
           callback({
-            list: () => Array.from(tools.values()),
-            get: (id) => tools.get(id),
+            list: () => Array.from(tools.entries()).map(([id, tool]) => ({ ...tool, id })),
+            get: (id) => {
+              const tool = tools.get(id)
+              return tool ? { ...tool, id } : undefined
+            },
+            namespace: () => {},
             add: (tool) => {
-              tools.set(tool.name, tool as ToolPlugin.Definition<unknown, unknown>)
+              tools.set(tool.name, tool as unknown as Tool.Info)
             },
             update: () => {},
             remove: (id) => {

@@ -57,16 +57,16 @@ const buildConvertUrl = (input: typeof ConvertInput.Type) => {
   return `${endpoint}?${params.toString()}`
 }
 
-const fetchSchema = <A, I>(
+const fetchSchema = <A>(
   http: HttpClient.HttpClient,
   url: string,
-  schema: Schema.Decoder<A, I>,
+  decode: (body: unknown) => Effect.Effect<A, unknown>,
   label: string,
 ) =>
   http.execute(HttpClientRequest.get(url)).pipe(
     Effect.flatMap(HttpClientResponse.filterStatusOk),
     Effect.flatMap((response) => response.json),
-    Effect.flatMap((body) => Schema.decodeUnknownEffect(schema)(body)),
+    Effect.flatMap(decode),
     Effect.timeout(TIMEOUT),
     Effect.mapError((error) => new ToolFailure({ message: `Failed to fetch ${label} from Frankfurter`, error })),
   )
@@ -98,7 +98,12 @@ export const Plugin = {
               })
               .pipe(Effect.mapError((error) => new ToolFailure({ message: "Permission denied", error })))
 
-            const currencies = yield* fetchSchema(http, `${API_BASE}/currencies`, CurrenciesResponse, "currencies")
+            const currencies = yield* fetchSchema(
+              http,
+              `${API_BASE}/currencies`,
+              Schema.decodeUnknownEffect(CurrenciesResponse),
+              "currencies",
+            )
             return {
               output: { currencies },
               content: `Supported currencies: ${Object.keys(currencies).length}`,
@@ -126,7 +131,12 @@ export const Plugin = {
               })
               .pipe(Effect.mapError((error) => new ToolFailure({ message: "Permission denied", error })))
 
-            const result = yield* fetchSchema(http, buildConvertUrl(input), ConvertOutput, "exchange rates")
+            const result = yield* fetchSchema(
+              http,
+              buildConvertUrl(input),
+              Schema.decodeUnknownEffect(ConvertOutput),
+              "exchange rates",
+            )
             const summary = Object.entries(result.rates)
               .map(([code, value]) => `${value} ${code}`)
               .join(", ")
