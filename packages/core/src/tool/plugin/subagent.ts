@@ -6,7 +6,6 @@ import type { SessionHooks } from "@opencode/plugin/effect/session"
 import { Effect, Predicate, Schema } from "effect"
 import { Agent } from "../../agent.js"
 import { Config } from "../../config.js"
-import { Flag } from "../../flag.js"
 import { Job } from "../../job.js"
 import { Model } from "../../model.js"
 import { Permission } from "../../permission.js"
@@ -64,7 +63,6 @@ export const Plugin = {
     const jobs = yield* Job.Service
     const agents = yield* Agent.Service
     const config = yield* Config.Service
-    const flags = yield* Flag.Service
     const permission = yield* Permission.Service
     const models = yield* Model.Service
     const subagents = yield* SubagentJob.Service
@@ -88,7 +86,7 @@ export const Plugin = {
                     (error) => new ToolFailure({ message: `Parent session not found: ${context.sessionID}`, error }),
                   ),
                 )
-              const limit = yield* SubagentDepth.reached(parent, sessions, config, flags).pipe(
+              const limit = yield* SubagentDepth.reached(parent, sessions, config).pipe(
                 Effect.mapError(
                   (error) => new ToolFailure({ message: `Parent session not found: ${error.sessionID}`, error }),
                 ),
@@ -246,30 +244,7 @@ export const resolveModelRef = Effect.fn("SubagentTool.resolveModel")(function* 
   models: Model.Interface,
   input: string,
 ) {
-  const ref = yield* Effect.try({
-    try: () => Model.Ref.parse(input),
-    catch: () =>
-      new ToolFailure({
-        message: `Invalid model "${input}". Use "providerID/modelID" or "providerID/modelID#variant".`,
-      }),
-  })
-  const model = (yield* models.available()).find((model) => model.providerID === ref.providerID && model.id === ref.id)
-  if (model === undefined) {
-    const other = (yield* models.available(["image", "video", "decision"])).find(
-      (model) => model.providerID === ref.providerID && model.id === ref.id,
-    )
-    return yield* new ToolFailure({
-      message: other
-        ? `Model "${ref.providerID}/${ref.id}" is ${other.type === "image" ? "an image" : other.type === "video" ? "a video" : "a decision"} model; subagents need a chat model. Use the models tool to find one.`
-        : `Model "${ref.providerID}/${ref.id}" is not available. Use the models tool to see what is available.`,
-    })
-  }
-  if (ref.variant !== undefined && !model.variants.some((variant) => variant.id === ref.variant))
-    return yield* new ToolFailure({
-      message:
-        model.variants.length === 0
-          ? `Model "${ref.providerID}/${ref.id}" has no variants. Omit the variant.`
-          : `Variant "${ref.variant}" is not available for "${ref.providerID}/${ref.id}". Available: ${model.variants.map((variant) => variant.id).join(", ")}.`,
-    })
-  return ref
+  return yield* Model.resolveRef(models, input).pipe(
+    Effect.mapError((error) => new ToolFailure({ message: error.reason })),
+  )
 })

@@ -18,7 +18,6 @@ import {
   Usage,
 } from "../../src/effect.js"
 import { Auth } from "../../src/route/auth.js"
-import { RequestExecutor } from "../../src/route/executor.js"
 import { WebSocketTransport, type ChannelCreate, type ChannelObservation } from "../../src/route/transport/index.js"
 import { compileRequest } from "../../src/route/client.js"
 import * as Azure from "../../src/providers/azure.js"
@@ -31,7 +30,7 @@ import { OpenResponsesContinuation } from "../../src/protocols/open-responses-co
 import * as ProviderShared from "../../src/protocols/shared.js"
 import { continuationRequest, nativeOpenAIResponsesContinuation } from "../continuation-scenarios.js"
 import { it } from "../lib/effect.js"
-import { dynamicResponse, fixedResponse } from "../lib/http.js"
+import { dynamicResponse, fixedResponse, noHttp } from "../lib/http.js"
 import { sseEvents } from "../lib/sse.js"
 import { generateResponse } from "../lib/response.js"
 
@@ -458,12 +457,6 @@ describe("OpenAI Responses route", () => {
         readonly protocol: string | undefined
       }> = []
       let closed = false
-      const deps = Layer.succeed(
-        RequestExecutor.Service,
-        RequestExecutor.Service.of({
-          execute: () => Effect.die("unexpected HTTP request"),
-        }),
-      )
       const webSocket = WebSocketTransport.makeDirect({
         open: (input) =>
           Effect.succeed({
@@ -500,7 +493,7 @@ describe("OpenAI Responses route", () => {
           prompt: "Say hello.",
         }),
         { webSocket },
-      ).pipe(Effect.provide(AI.layer.pipe(Layer.provide(deps))))
+      ).pipe(Effect.provide(AI.layer.pipe(Layer.provide(noHttp))))
 
       expect(response.text).toBe("Hi")
       expect(opened).toEqual([
@@ -542,16 +535,12 @@ describe("OpenAI Responses route", () => {
             close: Effect.void,
           }),
       })
-      const deps = Layer.succeed(
-        RequestExecutor.Service,
-        RequestExecutor.Service.of({ execute: () => Effect.die("unexpected HTTP request") }),
-      )
       const model = OpenAI.openai({ baseURL: "https://api.openai.test/v1/", apiKey: "test" }).model("gpt-4.1-mini")
 
       const errors = yield* Effect.forEach(["late", "mismatch"], (prompt) =>
         ai
           .generate(ai.request({ model, prompt }), { webSocket })
-          .pipe(Effect.provide(AI.layer.pipe(Layer.provide(deps))), Effect.flip),
+          .pipe(Effect.provide(AI.layer.pipe(Layer.provide(noHttp))), Effect.flip),
       )
 
       expect(errors.map((error) => error.reason._tag)).toEqual(["InvalidProviderOutput", "InvalidProviderOutput"])
@@ -578,15 +567,11 @@ describe("OpenAI Responses route", () => {
             close: Effect.void,
           }),
       })
-      const deps = Layer.succeed(
-        RequestExecutor.Service,
-        RequestExecutor.Service.of({ execute: () => Effect.die("unexpected HTTP request") }),
-      )
       const model = OpenAI.openai({ baseURL: "https://api.openai.test/v1/", apiKey: "test" }).model("gpt-4.1-mini")
 
       const response = yield* ai
         .generate(ai.request({ model, prompt: "hi" }), { webSocket })
-        .pipe(Effect.provide(AI.layer.pipe(Layer.provide(deps))))
+        .pipe(Effect.provide(AI.layer.pipe(Layer.provide(noHttp))))
       expect(response.finish?.reason).toBe("stop")
     }),
   )
@@ -909,6 +894,92 @@ describe("OpenAI Responses route", () => {
     }),
   )
 
+  it.effect("continues with a changed max_output_tokens", () =>
+    Effect.gen(function* () {
+      const firstInput = [{ type: "message", role: "user", content: [{ type: "input_text", text: "First" }] }]
+      const request = {
+        type: "response.create",
+        model: "gpt-5.2",
+        store: false,
+        max_output_tokens: 256000,
+        input: firstInput,
+      }
+      const first = continuationDriver(request)
+      const create = yield* first.create(undefined)
+      const saved = checkpoint(
+        yield* first.observe(
+          create,
+          ProviderShared.encodeJson({ type: "response.completed", response: { id: "resp_1" } }),
+        ),
+      )
+      const nextInput = { type: "message", role: "user", content: [{ type: "input_text", text: "Second" }] }
+      const continued = yield* continuationDriver({
+        ...request,
+        max_output_tokens: 255999,
+        input: [...firstInput, nextInput],
+      }).create(saved)
+
+      expect(continued.mode).toBe("incremental")
+      expect(ProviderShared.decodeJson(continued.message)).toMatchObject({
+        previous_response_id: "resp_1",
+        max_output_tokens: 255999,
+        input: [nextInput],
+      })
+    }),
+  )
+
+  it.effect("uses a full request when max_output_tokens presence changes", () =>
+    Effect.gen(function* () {
+      const firstInput = [{ type: "message", role: "user", content: [{ type: "input_text", text: "First" }] }]
+      const nextInput = { type: "message", role: "user", content: [{ type: "input_text", text: "Second" }] }
+      const appended = [...firstInput, nextInput]
+      const withLimit = {
+        type: "response.create",
+        model: "gpt-5.2",
+        store: false,
+        max_output_tokens: 256000,
+        input: firstInput,
+      }
+      const withoutLimit = {
+        type: "response.create",
+        model: "gpt-5.2",
+        store: false,
+        input: firstInput,
+      }
+      const save = (request: Readonly<Record<string, unknown>>) =>
+        Effect.gen(function* () {
+          const driver = continuationDriver(request)
+          return checkpoint(
+            yield* driver.observe(
+              yield* driver.create(undefined),
+              ProviderShared.encodeJson({ type: "response.completed", response: { id: "resp_1" } }),
+            ),
+          )
+        })
+      const savedWith = yield* save(withLimit)
+      const savedWithout = yield* save(withoutLimit)
+
+      const removed = yield* continuationDriver({ ...withoutLimit, input: appended }).create(savedWith)
+      expect(removed.mode).toBe("full")
+      const removedBody = ProviderShared.decodeJson(removed.message)
+      expect(removedBody).toMatchObject({ input: appended })
+      expect(removedBody).not.toHaveProperty("previous_response_id")
+      expect(removedBody).not.toHaveProperty("max_output_tokens")
+
+      const added = yield* continuationDriver({ ...withLimit, input: appended }).create(savedWithout)
+      expect(added.mode).toBe("full")
+      const addedBody = ProviderShared.decodeJson(added.message)
+      expect(addedBody).toMatchObject({ max_output_tokens: 256000, input: appended })
+      expect(addedBody).not.toHaveProperty("previous_response_id")
+
+      const absent = yield* continuationDriver({ ...withoutLimit, input: appended }).create(savedWithout)
+      expect(absent.mode).toBe("incremental")
+      const absentBody = ProviderShared.decodeJson(absent.message)
+      expect(absentBody).toMatchObject({ previous_response_id: "resp_1", input: [nextInput] })
+      expect(absentBody).not.toHaveProperty("max_output_tokens")
+    }),
+  )
+
   it.effect("stages no checkpoint for incomplete or ID-less completion", () =>
     Effect.gen(function* () {
       const driver = continuationDriver({ type: "response.create", model: "gpt-5.2", input: [] })
@@ -1194,10 +1265,6 @@ describe("OpenAI Responses route", () => {
 
   it.effect("builds xAI WebSocket requests without OpenAI handshake headers", () =>
     Effect.gen(function* () {
-      const deps = Layer.succeed(
-        RequestExecutor.Service,
-        RequestExecutor.Service.of({ execute: () => Effect.die("unexpected HTTP request") }),
-      )
       const response = yield* generateResponse(ai.request({ model: xaiModel, prompt: "Say hello." }), {
         webSocket: {
           execute: (exchange) =>
@@ -1220,7 +1287,7 @@ describe("OpenAI Responses route", () => {
               }
             }),
         },
-      }).pipe(Effect.provide(AI.layer.pipe(Layer.provide(deps))))
+      }).pipe(Effect.provide(AI.layer.pipe(Layer.provide(noHttp))))
 
       expect(response.finish.reason).toBe("stop")
     }),
@@ -1230,10 +1297,6 @@ describe("OpenAI Responses route", () => {
   // `Authorization: Bearer` for Entra tokens. Rewriting a key into a bearer is rejected.
   it.effect("builds Azure WebSocket requests with v1 URLs and the route's auth header", () =>
     Effect.gen(function* () {
-      const deps = Layer.succeed(
-        RequestExecutor.Service,
-        RequestExecutor.Service.of({ execute: () => Effect.die("unexpected HTTP request") }),
-      )
       const entra = Azure.azure({ resourceName: "opencode-test" }).model("deployment")
       const cases = [
         {
@@ -1272,7 +1335,7 @@ describe("OpenAI Responses route", () => {
                 }),
             },
           })
-          .pipe(Effect.provide(AI.layer.pipe(Layer.provide(deps)))),
+          .pipe(Effect.provide(AI.layer.pipe(Layer.provide(noHttp)))),
       )
     }),
   )
@@ -1376,20 +1439,7 @@ describe("OpenAI Responses route", () => {
           }),
           { webSocket },
         )
-        .pipe(
-          Stream.take(1),
-          Stream.runDrain,
-          Effect.provide(
-            AI.layer.pipe(
-              Layer.provide(
-                Layer.succeed(
-                  RequestExecutor.Service,
-                  RequestExecutor.Service.of({ execute: () => Effect.die("unexpected HTTP request") }),
-                ),
-              ),
-            ),
-          ),
-        )
+        .pipe(Stream.take(1), Stream.runDrain, Effect.provide(AI.layer.pipe(Layer.provide(noHttp))))
 
       expect(yield* Ref.get(closed)).toBe(true)
     }),
@@ -1430,19 +1480,7 @@ describe("OpenAI Responses route", () => {
               }),
             },
           )
-          .pipe(
-            Effect.provide(
-              AI.layer.pipe(
-                Layer.provide(
-                  Layer.succeed(
-                    RequestExecutor.Service,
-                    RequestExecutor.Service.of({ execute: () => Effect.die("unexpected HTTP request") }),
-                  ),
-                ),
-              ),
-            ),
-            Effect.flip,
-          ),
+          .pipe(Effect.provide(AI.layer.pipe(Layer.provide(noHttp))), Effect.flip),
       )
 
       expect(errors.map((error) => error.reason._tag)).toEqual([
@@ -1470,10 +1508,6 @@ describe("OpenAI Responses route", () => {
           Stream.concat(Stream.fail(failure)),
         ),
       ]
-      const deps = Layer.succeed(
-        RequestExecutor.Service,
-        RequestExecutor.Service.of({ execute: () => Effect.die("unexpected HTTP request") }),
-      )
       const webSocket = WebSocketTransport.makeDirect({
         open: () =>
           Effect.succeed({
@@ -1487,7 +1521,7 @@ describe("OpenAI Responses route", () => {
       const errors = yield* Effect.forEach(["first", "second"], (prompt) =>
         ai
           .generate(ai.request({ model, prompt }), { webSocket })
-          .pipe(Effect.provide(AI.layer.pipe(Layer.provide(deps))), Effect.flip),
+          .pipe(Effect.provide(AI.layer.pipe(Layer.provide(noHttp))), Effect.flip),
       )
 
       expect(errors.map((error) => error.reason)).toEqual([
@@ -1647,7 +1681,13 @@ describe("OpenAI Responses route", () => {
         model: "gpt-4.1-mini",
         input: [
           { type: "message", role: "user", content: [{ type: "input_text", text: "What is the weather?" }] },
-          { type: "function_call", call_id: "call_1", name: "lookup", arguments: '{"query":"weather"}' },
+          {
+            type: "function_call",
+            call_id: "call_1",
+            name: "lookup",
+            arguments: '{"query":"weather"}',
+            status: "completed",
+          },
           { type: "function_call_output", call_id: "call_1", output: '{"forecast":"sunny"}' },
         ],
         store: false,
@@ -2684,6 +2724,7 @@ describe("OpenAI Responses route", () => {
           namespace: "crm",
           name: "lookup",
           arguments: '{"id":"123"}',
+          status: "completed",
         },
         { type: "function_call_output", call_id: "call_1", output: '{"customer":"Ada"}' },
       ])
@@ -3981,12 +4022,14 @@ describe("OpenAI Responses route", () => {
           call_id: "call_1",
           name: "lookup",
           arguments: '{"query":"weather"}',
+          status: "completed",
         },
         {
           type: "function_call",
           call_id: "call_2",
           name: "lookup",
           arguments: '{"query":"news"}',
+          status: "completed",
         },
         { type: "function_call_output", call_id: "call_1", output: "Tool result missing" },
         { type: "function_call_output", call_id: "call_2", output: "Tool result missing" },
@@ -4318,6 +4361,7 @@ describe("OpenAI Responses route", () => {
         call_id: "call_1",
         name: "lookup",
         arguments: '{"query":"weather"}',
+        status: "completed",
       })
     }),
   )
