@@ -17,7 +17,14 @@ const action = "backport"
 const Commit = Schema.String.check(Schema.isPattern(/^[0-9a-f]{7,64}$/i))
 const RunID = Schema.String.check(Schema.isPattern(/^[0-9a-f-]{36}$/))
 const Phase = Schema.Literals(["source", "target"])
-const tools = ["backport_prepare", "backport_update", "backport_status", "backport_apply", "backport_validate"]
+const tools = [
+  "backport_prepare",
+  "backport_update",
+  "backport_status",
+  "backport_probe",
+  "backport_apply",
+  "backport_validate",
+]
 /** Patch assembly reports either a ready target checkout or the artifact that needs correction. */
 const Application = Schema.Struct({
   status: Schema.Literals(["needs_patch", "applied"]),
@@ -153,10 +160,49 @@ export const Plugin = {
         })
 
         editor.add({
+          name: "backport_probe",
+          options: { codemode: false, permission: action },
+          description:
+            "Try the original patch in a clean disposable target copy after AutoEnv publishes the target environment and script. The script must support a build-only argument; its default mode runs build and tests. Mark coverage relevant only when existing tests exercise the fix. Reports application, build, and test outcomes separately; missing coverage requires new regression tests.",
+          input: Schema.Struct({ runID: RunID, coverage: Schema.Literals(["relevant", "missing"]) }),
+          output: Schema.Struct({
+            status: Schema.Literals([
+              "environment_conflict",
+              "conflict",
+              "build_failed",
+              "tests_failed",
+              "checkout_changed",
+              "needs_tests",
+              "direct",
+            ]),
+            diagnostics: Schema.String,
+            build: Schema.optionalKey(
+              Schema.Struct({ exitCode: Schema.NullOr(Schema.Number), diagnostics: Schema.String }),
+            ),
+            tests: Schema.optionalKey(
+              Schema.Struct({ exitCode: Schema.NullOr(Schema.Number), diagnostics: Schema.String }),
+            ),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              const run = directory(context.sessionID, input.runID)
+              yield* authorize(context, run)
+              const state = yield* workflow.status(run)
+              if (state.artifacts.targetCommand)
+                yield* permission.assert({
+                  action: "shell",
+                  resources: [`sh ${state.artifacts.targetCommand.path}`],
+                  ...Permission.invocation(context),
+                })
+              return result(yield* locks.withLock(run)(workflow.probe(run, input.coverage)))
+            }).pipe(Effect.mapError(failed)),
+        })
+
+        editor.add({
           name: "backport_apply",
           options: { codemode: false, permission: action },
           description:
-            "Rebuild only the disposable Orchestrator target copy and apply the registered target environment, backport, and test patches from the shared filesystem, in that order. Returns the failing artifact on an application conflict. Reapply after any patch update.",
+            "Rebuild the disposable target copy and apply target environment, selected original or adapted backport, and any test patch. Returns the failing artifact on a conflict. Reapply after any patch update.",
           input: Schema.Struct({ runID: RunID }),
           output: Application,
           /** Rebuild the disposable target from the registered environment, implementation, and test patches. */

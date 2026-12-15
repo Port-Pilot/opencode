@@ -80,7 +80,7 @@ const fixture = Effect.fnUntraced(function* () {
     { concurrency: 4 },
   )
   // Exercise the generated script contract with real local processes; unit tests need no Docker daemon.
-  const command = `#!/bin/sh\nexec '${process.execPath.replaceAll("'", "'\\''")}' regression.js\n`
+  const command = `#!/bin/sh\nif [ "$1" = build ]; then exit 0; fi\nexec '${process.execPath.replaceAll("'", "'\\''")}' regression.js\n`
   yield* fs.writeFileString(prepared.paths.sourceCommand, command)
   yield* fs.writeFileString(prepared.paths.targetCommand, command)
   yield* workflow.update(run, {
@@ -99,6 +99,8 @@ const fixture = Effect.fnUntraced(function* () {
     summary: "Tests saved; waiting for source environment paths.",
     artifacts: [{ kind: "tests", path: prepared.paths.tests }],
   })
+  const probe = yield* workflow.probe(run, "missing")
+  expect(probe).toMatchObject({ status: "conflict" })
   yield* workflow.update(run, {
     agent: "patcher",
     status: "completed",
@@ -122,6 +124,7 @@ it.live(
         files: ["message.txt"],
         sourceMessage: "Fix message spelling",
       })
+      expect((yield* f.workflow.status(f.run)).probe?.status).toBe("conflict")
       expect(yield* f.fs.readFileString(path.join(f.prepared.workspaces.auditor, "message.txt"))).toBe("the message\n")
       expect(yield* f.fs.readFileString(path.join(f.prepared.workspaces.patcher, "message.txt"))).toBe(
         "the older message\n",
@@ -197,20 +200,20 @@ it.live("invalidates changed source dependencies and rejects unregistered artifa
   Effect.gen(function* () {
     const f = yield* fixture()
     const command = yield* f.fs.readFileString(f.prepared.paths.sourceCommand)
-      yield* f.workflow.update(f.run, {
-        agent: "auditor",
-        status: "running",
-        summary: "Continue generating tests.",
-        artifacts: [],
-      })
-      expect((yield* f.workflow.validate(f.run, "source").pipe(Effect.flip)).message).toContain("become idle")
-      expect(yield* f.fs.exists(path.join(f.prepared.workspaces.auditor, "regression.js"))).toBe(true)
-      yield* f.workflow.update(f.run, {
-        agent: "auditor",
-        status: "completed",
-        summary: "Test generation finished.",
-        artifacts: [],
-      })
+    yield* f.workflow.update(f.run, {
+      agent: "auditor",
+      status: "running",
+      summary: "Continue generating tests.",
+      artifacts: [],
+    })
+    expect((yield* f.workflow.validate(f.run, "source").pipe(Effect.flip)).message).toContain("become idle")
+    expect(yield* f.fs.exists(path.join(f.prepared.workspaces.auditor, "regression.js"))).toBe(true)
+    yield* f.workflow.update(f.run, {
+      agent: "auditor",
+      status: "completed",
+      summary: "Test generation finished.",
+      artifacts: [],
+    })
     // An edited script must be registered again, and its failing exit code must prevent source validation.
     yield* f.fs.writeFileString(f.prepared.paths.sourceCommand, "exit 7\n")
     expect((yield* f.workflow.validate(f.run, "source").pipe(Effect.flip)).message).toContain("sourceCommand changed")
@@ -308,5 +311,132 @@ it.live("requires an explicit source-before for a root source commit and preserv
     expect(yield* f.fs.readFileString(path.join(f.prepared.workspaces.patcher, "message.txt"))).toBe(
       "the older message\n",
     )
+  }),
+)
+
+it.live("probes direct patch, distinguishes build and tests, exports without AutoPatcher", () =>
+  Effect.gen(function* () {
+    const dir = yield* tmpdirScoped()
+    const fs = yield* FSUtil.Service
+    const processes = yield* AppProcess.Service
+    const workflow = OrchestratorWorkflow.make(processes, fs)
+    const repository = path.join(dir.path, "source")
+    const commits = yield* Effect.promise(async () => {
+      await initGit(repository)
+      await Bun.write(path.join(repository, "message.txt"), "teh message\n")
+      await git(repository, "add", "message.txt")
+      await git(repository, "commit", "-m", "Before fix")
+      const before = (await Bun.$`git rev-parse HEAD`.cwd(repository).quiet().text()).trim()
+      await Bun.write(path.join(repository, "message.txt"), "the message\n")
+      await git(repository, "commit", "-am", "Fix message")
+      return { before, after: (await Bun.$`git rev-parse HEAD`.cwd(repository).quiet().text()).trim() }
+    })
+    const run = path.join(dir.path, "run")
+      const prepared = yield* workflow.prepare(run, {
+        repository,
+        root: repository,
+        sourceAfter: commits.after,
+        target: commits.before,
+      })
+      yield* fs.writeFile(prepared.paths.backport, yield* fs.readFile(prepared.originalPatch))
+      expect(
+        (yield* workflow
+          .update(run, {
+            agent: "patcher",
+            status: "completed",
+            summary: "Attempt adaptation before the direct probe.",
+            artifacts: [{ kind: "backport", path: prepared.paths.backport }],
+          })
+          .pipe(Effect.flip)).message,
+      ).toContain("Probe the original patch")
+      yield* fs.writeFileString(prepared.paths.environmentSource, "")
+    yield* fs.writeFileString(prepared.paths.environmentTarget, "")
+    const command = '#!/bin/sh\nif [ "$1" = build ]; then exit 0; fi\ngrep -qx "the message" message.txt\n'
+    yield* fs.writeFileString(prepared.paths.sourceCommand, command)
+    yield* fs.writeFileString(prepared.paths.targetCommand, command)
+    yield* workflow.update(run, {
+      agent: "env-builder",
+      status: "completed",
+      summary: "Build and existing regression check are available for both versions.",
+      artifacts: (["environmentSource", "environmentTarget", "sourceCommand", "targetCommand"] as const).map(
+        (kind) => ({ kind, path: prepared.paths[kind] }),
+      ),
+    })
+    expect(yield* workflow.probe(run, "missing")).toMatchObject({
+      status: "needs_tests",
+      build: { exitCode: 0 },
+    })
+    expect((yield* workflow.status(run)).probe).toMatchObject({ coverage: "missing", build: { exitCode: 0 } })
+    expect((yield* workflow.apply(run).pipe(Effect.flip)).message).toContain("Missing patches")
+    yield* fs.writeFileString(prepared.paths.targetCommand, 'if [ "$1" = build ]; then exit 8; fi\nexit 9\n')
+    yield* workflow.update(run, {
+      agent: "env-builder",
+      status: "completed",
+      summary: "Test command for failed build and test outcomes.",
+      artifacts: [{ kind: "targetCommand", path: prepared.paths.targetCommand }],
+    })
+    expect((yield* workflow.status(run)).probe).toBeUndefined()
+    expect(yield* workflow.probe(run, "relevant")).toMatchObject({
+      status: "build_failed",
+      build: { exitCode: 8 },
+      tests: undefined,
+    })
+    yield* fs.writeFileString(prepared.paths.targetCommand, 'if [ "$1" = build ]; then exit 0; fi\nexit 9\n')
+    yield* workflow.update(run, {
+      agent: "env-builder",
+      status: "completed",
+      summary: "Test failing regression checks after a successful build.",
+      artifacts: [{ kind: "targetCommand", path: prepared.paths.targetCommand }],
+    })
+    expect(yield* workflow.probe(run, "relevant")).toMatchObject({
+      status: "tests_failed",
+      build: { exitCode: 0 },
+      tests: { exitCode: 9 },
+    })
+    yield* fs.writeFileString(prepared.paths.targetCommand, command)
+    yield* workflow.update(run, {
+      agent: "env-builder",
+      status: "completed",
+      summary: "Restore passing build and test checks.",
+      artifacts: [{ kind: "targetCommand", path: prepared.paths.targetCommand }],
+    })
+    expect(yield* workflow.probe(run, "relevant")).toMatchObject({
+      status: "direct",
+      build: { exitCode: 0 },
+      tests: { exitCode: 0 },
+    })
+    expect(yield* workflow.validate(run, "source")).toMatchObject({ status: "source_validated" })
+    expect(yield* workflow.apply(run)).toMatchObject({ status: "applied" })
+    const validated = yield* workflow.validate(run, "target")
+    expect(validated.status).toBe("validated")
+    if (validated.status !== "validated") return yield* Effect.die("Expected a direct patch")
+    expect(yield* fs.readFile(validated.finalPatch)).toEqual(yield* fs.readFile(prepared.originalPatch))
+    expect((yield* workflow.status(run)).artifacts.backport).toBeUndefined()
+    yield* workflow.probe(run, "missing")
+    yield* publish(prepared.workspaces.auditor, prepared.paths.tests, {
+      "regression.js": "if ((await Bun.file('message.txt').text()).trim() !== 'the message') process.exit(1)\n",
+    })
+    const generated = `#!/bin/sh\nif [ "$1" = build ]; then exit 0; fi\nexec '${process.execPath.replaceAll("'", "'\\''")}' regression.js\n`
+    yield* fs.writeFileString(prepared.paths.sourceCommand, generated)
+    yield* fs.writeFileString(prepared.paths.targetCommand, generated)
+    yield* workflow.update(run, {
+      agent: "env-builder",
+      status: "completed",
+      summary: "Run the new regression test on both versions.",
+      artifacts: (["sourceCommand", "targetCommand"] as const).map((kind) => ({
+        kind,
+        path: prepared.paths[kind],
+      })),
+    })
+    expect(yield* workflow.probe(run, "missing")).toMatchObject({ status: "needs_tests" })
+    yield* workflow.update(run, {
+      agent: "auditor",
+      status: "completed",
+      summary: "Published the missing regression test.",
+      artifacts: [{ kind: "tests", path: prepared.paths.tests }],
+    })
+    expect(yield* workflow.validate(run, "source")).toMatchObject({ status: "source_validated" })
+    expect(yield* workflow.apply(run)).toMatchObject({ status: "applied" })
+    expect(yield* workflow.validate(run, "target")).toMatchObject({ status: "validated" })
   }),
 )
