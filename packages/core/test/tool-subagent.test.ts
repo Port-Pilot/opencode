@@ -370,6 +370,8 @@ describe("SubagentTool", () => {
               "backport_status",
               "backport_apply",
               "backport_validate",
+              "auto_auditor_submit",
+              "auto_auditor_validate",
             ]),
           )
           const original = yield* agents.get(Agent.defaultID)
@@ -390,6 +392,21 @@ describe("SubagentTool", () => {
           ).toMatchObject({
             status: "error",
             error: { message: "Use the Orchestrator agent for backport tools" },
+          })
+          expect(
+            yield* executeTool(registry, {
+              sessionID: build.id,
+              ...toolIdentity,
+              call: {
+                type: "tool-call",
+                id: "call-auditor-denied",
+                name: "auto_auditor_validate",
+                input: { runID: "00000000-0000-0000-0000-000000000000", stage: "source" },
+              },
+            }),
+          ).toMatchObject({
+            status: "error",
+            error: { message: "Use the AutoAuditor agent for this tool" },
           })
           /** Invoke delegation with the actual parent session and agent identity being tested. */
           const delegate = (parent: typeof root, target: string) =>

@@ -1,441 +1,530 @@
-<?xml version='1.0' encoding='utf-8'?>
-<mxfile host="app.diagrams.net" type="device" compressed="false">
-  <diagram id="agents-tools" name="1. Agents and tools">
-    <mxGraphModel dx="1600" dy="1360" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1360" math="0" shadow="0" background="#ffffff">
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="title" value="&lt;b&gt;Backport architecture — agents and tools&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="25" width="1520" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="subtitle" value="Current implementation: four agents, five active Orchestrator tools, and two registered validation placeholders." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="85" width="1520" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="request" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Backport request&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Repository defaults to the current Location.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceAfter&lt;/span&gt;: commit containing the change.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;target&lt;/span&gt;: version receiving the backport.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceBefore&lt;/span&gt;: inferred from a sole parent; explicit for root or merge commits.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="40" y="160" width="350" height="280" as="geometry" />
-        </mxCell>
-        <mxCell id="orchestrator" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Orchestrator · primary agent&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;agent ID: orchestrator&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Launches and resumes all three workers through &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;subagent&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Routes artifact paths, dependency requests, findings, and correction tasks.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;b&gt;Dedicated tools — active&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_prepare → prepare()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_update → update()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_status → status()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_apply → apply()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_validate → validate(source | target)&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="500" y="150" width="600" height="350" as="geometry" />
-        </mxCell>
-        <mxCell id="policy" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Agent and permission boundaries&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Only Orchestrator can call the five &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_*&lt;/span&gt; tools.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Only Orchestrator may delegate to the hidden backport workers.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Workers cannot delegate or contact one another directly.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Permission checks cover backport access, local directory / HTTPS access, and script execution.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Tool visibility filters accompany execution-time agent checks.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="1210" y="150" width="350" height="350" as="geometry" />
-        </mxCell>
-        <mxCell id="patcher" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;AutoPatcher · implementation worker&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;agent ID: patcher&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Adapts the original source change to the target version.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Publishes a complete replacement &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport&lt;/span&gt; patch.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Owns its target copy and reports artifact paths to Orchestrator.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" vertex="1" parent="1">
-          <mxGeometry x="40" y="620" width="460" height="230" as="geometry" />
-        </mxCell>
-        <mxCell id="auditor" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;AutoAuditor · regression-test worker&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;agent ID: auditor&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Creates tests in its source-after copy and publishes the &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;tests&lt;/span&gt; patch.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Requests source environment and command paths through Orchestrator before running tests.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Orchestrator records final source validation when the worker is idle.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" vertex="1" parent="1">
-          <mxGeometry x="570" y="620" width="460" height="230" as="geometry" />
-        </mxCell>
-        <mxCell id="env" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;AutoEnv · environment worker&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;agent ID: env-builder&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Prepares independent source and target environments.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Owns &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;environmentSource, environmentTarget&lt;/span&gt; and &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceCommand, targetCommand&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Produces environment patches and portable Docker execution scripts.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f5f3ff;strokeColor=#8b5cf6;" vertex="1" parent="1">
-          <mxGeometry x="1100" y="620" width="460" height="230" as="geometry" />
-        </mxCell>
-        <mxCell id="edge-1" value="request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=1;exitY=0.4;entryX=0;entryY=0.4;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="request" target="orchestrator">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-2" value="launch / resume · reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#2563eb;fontColor=#2563eb;labelBackgroundColor=#ffffff;exitX=0.15;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;startArrow=block;startFill=1;" edge="1" parent="1" source="orchestrator" target="patcher">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="590" y="550" />
-              <mxPoint x="270" y="550" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-3" value="launch / resume · reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#2563eb;fontColor=#2563eb;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;startArrow=block;startFill=1;" edge="1" parent="1" source="orchestrator" target="auditor">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-4" value="launch / resume · reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#2563eb;fontColor=#2563eb;labelBackgroundColor=#ffffff;exitX=0.85;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;startArrow=block;startFill=1;" edge="1" parent="1" source="orchestrator" target="env">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1010" y="550" />
-              <mxPoint x="1330" y="550" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="shared-tools" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Shared built-in tools&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;All four agents use normal file, search, and shell tools, subject to configured permissions.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;AutoPatcher has no dedicated backport tool.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="40" y="930" width="460" height="150" as="geometry" />
-        </mxCell>
-        <mxCell id="auditor-todo" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;auto_auditor_validate · TODO&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;AutoAuditor-only; inputs: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;worktree, command&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Registered scaffold; currently returns “not implemented”.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Future result: exit code and diagnostics.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#fffbeb;strokeColor=#d97706;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
-          <mxGeometry x="570" y="930" width="460" height="150" as="geometry" />
-        </mxCell>
-        <mxCell id="env-todo" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;auto_env_validate · TODO&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;AutoEnv-only; inputs: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;worktree, command&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Registered scaffold; currently returns “not implemented”.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Future execution: build / run the Docker environment.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#fffbeb;strokeColor=#d97706;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
-          <mxGeometry x="1100" y="930" width="460" height="150" as="geometry" />
-        </mxCell>
-        <mxCell id="edge-5" value="dedicated tool scaffold" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#d97706;fontColor=#d97706;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="auditor" target="auditor-todo">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-6" value="dedicated tool scaffold" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#d97706;fontColor=#d97706;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="env" target="env-todo">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="engine" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Backend used by the five Orchestrator tools&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/plugin/backport/orchestrator-workflow.ts&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;OrchestratorWorkflow.make(AppProcess, FSUtil)&lt;/span&gt; performs Git, state, patch, and validation operations.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Run operations are serialized by a keyed mutex. Active validation executes AutoEnv’s registered script with &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sh&lt;/span&gt;.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1140" width="1000" height="170" as="geometry" />
-        </mxCell>
-        <mxCell id="legend" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Reading this diagram&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Blue: primary coordination and active tools.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Green / purple: independent workers.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Dashed amber: registered TODO tools.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Reports contain paths and findings; patch contents stay on disk.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="1100" y="1140" width="460" height="170" as="geometry" />
-        </mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
-  <diagram id="execution-flow" name="2. Execution and retry flow">
-    <mxGraphModel dx="1600" dy="2040" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="2040" math="0" shadow="0" background="#ffffff">
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="title" value="&lt;b&gt;Backport architecture — execution and retry flow&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="25" width="1520" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="subtitle" value="The active validation path uses backport_validate → OrchestratorWorkflow.validate(). Worker validator tools remain TODOs." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="85" width="1520" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="prepare" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;1 · Prepare the run&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_prepare → workflow.prepare()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Resolve commits, save the original patch, create five independent Git copies, shared patch paths, state, and memory.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="460" y="150" width="680" height="140" as="geometry" />
-        </mxCell>
-        <mxCell id="parallel" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;2 · Start all workers before waiting&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;subagent(patcher), subagent(auditor), subagent(env-builder)&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;AutoPatcher adapts code; AutoAuditor writes tests; AutoEnv prepares both environments and Docker scripts.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Workers publish complete files and send paths / dependency requests through Orchestrator.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" vertex="1" parent="1">
-          <mxGeometry x="460" y="360" width="680" height="170" as="geometry" />
-        </mxCell>
-        <mxCell id="register" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;3 · Record reports and register artifacts&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_update → workflow.update()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Record worker session / status / waitingFor and memory entries. Enforce artifact ownership and shared publication directories.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Store file hashes; changed artifacts invalidate affected validation and target assembly.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="460" y="600" width="680" height="160" as="geometry" />
-        </mxCell>
-        <mxCell id="source" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;4 · Ensure current source validation&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_validate(phase: source)&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Reuse recorded validation when its source dependencies are unchanged; otherwise run the source checks below.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Require saved tests and an idle AutoAuditor. Rebuild its source-after copy with &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;environmentSource → tests&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Execute &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sh sourceCommand.path&lt;/span&gt; from that copy; capture exit code and diagnostics.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Passing checks with unchanged files record &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;source_validated&lt;/span&gt; and the current source artifact hash.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="460" y="840" width="680" height="230" as="geometry" />
-        </mxCell>
-        <mxCell id="apply" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;5 · Assemble the target candidate&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_apply → workflow.apply()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Orchestrator waits for all six artifacts and current source validation, then resets / cleans only its disposable target copy.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Apply &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;environmentTarget → backport → tests&lt;/span&gt; and save artifact / candidate hashes.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="460" y="1120" width="680" height="170" as="geometry" />
-        </mxCell>
-        <mxCell id="target" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;6 · Validate the target&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_validate(phase: target)&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Require current source validation and an unchanged assembled target candidate.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Execute &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sh targetCommand.path&lt;/span&gt; from Orchestrator’s target copy.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Require exit code 0 and unchanged registered artifacts and checkout after execution.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="460" y="1370" width="680" height="200" as="geometry" />
-        </mxCell>
-        <mxCell id="export" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;7 · Export only the implementation patch&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/orchestrator/backport.patch&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Copy the registered AutoPatcher patch after target checks pass; persist &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;finalPatch&lt;/span&gt; and return &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;validated&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Environment and regression-test patches remain separate artifacts.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" vertex="1" parent="1">
-          <mxGeometry x="460" y="1650" width="680" height="170" as="geometry" />
-        </mxCell>
-        <mxCell id="finish" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;8 · Report the result&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Present the final patch path and passing checks.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;A Git commit requires the user’s choice. Push and merge require separate requests.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="460" y="1870" width="680" height="130" as="geometry" />
-        </mxCell>
-        <mxCell id="edge-1" value="prepared runID and paths" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="prepare" target="parallel">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-2" value="worker reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="parallel" target="register">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-3" value="validate source when needed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="register" target="source">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-4" value="source_validated + six artifacts" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="source" target="apply">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-5" value="applied" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="apply" target="target">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-6" value="checks pass; candidate unchanged" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="target" target="export">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-7" value="validated" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="export" target="finish">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="resume" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Resume and recover&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_status → workflow.status()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Reload saved state after resuming a session.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Use &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_update&lt;/span&gt; for every handoff, response, dependency request, finding, and artifact notification.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="40" y="600" width="350" height="220" as="geometry" />
-        </mxCell>
-        <mxCell id="scripts" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Execution permissions and checks&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;The tool requests shell permission for the selected script before validation.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;The workflow executes the script with a 10-minute timeout and captures bounded stdout / stderr.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Docker setup and test commands are supplied by AutoEnv’s script.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="40" y="870" width="350" height="240" as="geometry" />
-        </mxCell>
-        <mxCell id="todo-note" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Dedicated worker validators&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;auto_auditor_validate&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;auto_env_validate&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Both are registered TODO scaffolds and currently return a tool failure. The central validation path above is implemented.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#fffbeb;strokeColor=#d97706;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1370" width="350" height="220" as="geometry" />
-        </mxCell>
-        <mxCell id="correction" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Failures → correct the owning artifact&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;b&gt;Application conflict&lt;/b&gt;: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;needs_patch&lt;/span&gt; identifies the artifact.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;b&gt;Script failure&lt;/b&gt;: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;needs_review&lt;/span&gt; includes exit code and diagnostics.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;b&gt;Checkout changed&lt;/b&gt;: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;checkout_changed&lt;/span&gt; requires review and reassembly.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Route environment / Docker failures to AutoEnv, implementation failures to AutoPatcher, and test failures to AutoAuditor.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Resume the existing worker session with evidence and paths; require complete replacement artifacts.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Register every update. Repeat source validation when source dependencies change; reapply target patches before target validation.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#fff1f2;strokeColor=#e11d48;" vertex="1" parent="1">
-          <mxGeometry x="1210" y="840" width="350" height="490" as="geometry" />
-        </mxCell>
-        <mxCell id="edge-8" value="fail" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#e11d48;fontColor=#e11d48;labelBackgroundColor=#ffffff;exitX=1;exitY=0.4;entryX=0;entryY=0.16;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="source" target="correction">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-9" value="conflict" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#e11d48;fontColor=#e11d48;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.75;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="apply" target="correction">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-10" value="failure / changed checkout" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#e11d48;fontColor=#e11d48;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0.5;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="target" target="correction">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1385" y="1470" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge-11" value="register replacements" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#e11d48;fontColor=#e11d48;labelBackgroundColor=#ffffff;exitX=1;exitY=0.15;entryX=1;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="correction" target="register">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1580" y="914" />
-              <mxPoint x="1580" y="680" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
-  <diagram id="workspaces-artifacts" name="3. Workspaces, artifacts and state">
-    <mxGraphModel dx="1600" dy="1550" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1550" math="0" shadow="0" background="#ffffff">
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="title" value="&lt;b&gt;Backport architecture — workspaces, artifacts and state&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="25" width="1520" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="subtitle" value="Paths below are relative to root unless stated otherwise. root is the local repository, or an isolated run directory for HTTPS inputs." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="85" width="1520" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="workspace-title" value="&lt;b&gt;Five independent disposable Git clones&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=20;fontColor=#475569;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="150" width="1520" height="35" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-header-0" value="&lt;b&gt;Owner&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
-          <mxGeometry x="40" y="205" width="250" height="44" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-header-1" value="&lt;b&gt;Repository copy&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
-          <mxGeometry x="290" y="205" width="470" height="44" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-header-2" value="&lt;b&gt;Base commit&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
-          <mxGeometry x="760" y="205" width="200" height="44" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-header-3" value="&lt;b&gt;Purpose&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
-          <mxGeometry x="960" y="205" width="600" height="44" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-0-0" value="Orchestrator" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="40" y="249" width="250" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-0-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/orchestrator&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="290" y="249" width="470" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-0-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;target&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="760" y="249" width="200" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-0-3" value="Target assembly and final validation" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="960" y="249" width="600" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-1-0" value="AutoPatcher" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="40" y="303" width="250" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-1-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/auto_patcher&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="290" y="303" width="470" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-1-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;target&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="760" y="303" width="200" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-1-3" value="Adapt the original implementation change" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="960" y="303" width="600" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-2-0" value="AutoAuditor" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="40" y="357" width="250" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-2-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/auto_auditor&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="290" y="357" width="470" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-2-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceAfter&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="760" y="357" width="200" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-2-3" value="Generate tests and validate the source" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="960" y="357" width="600" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-3-0" value="AutoEnv — source" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="40" y="411" width="250" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-3-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/auto_env/source&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="290" y="411" width="470" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-3-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceAfter&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="760" y="411" width="200" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-3-3" value="Prepare source dependencies and Docker setup" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="960" y="411" width="600" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-4-0" value="AutoEnv — target" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="40" y="465" width="250" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-4-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/auto_env/target&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="290" y="465" width="470" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-4-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;target&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="760" y="465" width="200" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="workspaces-row-4-3" value="Prepare target dependencies and Docker setup" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="960" y="465" width="600" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-title" value="&lt;b&gt;Published files and ownership&lt;/b&gt; · environment patches may be empty; other registered artifacts must contain data." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=18;fontColor=#475569;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="555" width="1520" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-header-0" value="&lt;b&gt;Artifact&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
-          <mxGeometry x="40" y="620" width="270" height="44" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-header-1" value="&lt;b&gt;Owner&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
-          <mxGeometry x="310" y="620" width="250" height="44" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-header-2" value="&lt;b&gt;Shared filesystem path&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
-          <mxGeometry x="560" y="620" width="1000" height="44" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-0-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;environmentSource&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="40" y="664" width="270" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-0-1" value="AutoEnv" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="310" y="664" width="250" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-0-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_env/source/environment.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="560" y="664" width="1000" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-1-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;environmentTarget&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="40" y="716" width="270" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-1-1" value="AutoEnv" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="310" y="716" width="250" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-1-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_env/target/environment.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="560" y="716" width="1000" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-2-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceCommand&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="40" y="768" width="270" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-2-1" value="AutoEnv" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="310" y="768" width="250" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-2-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_env/source/docker_command.sh&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="560" y="768" width="1000" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-3-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;targetCommand&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="40" y="820" width="270" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-3-1" value="AutoEnv" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="310" y="820" width="250" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-3-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_env/target/docker_command.sh&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="560" y="820" width="1000" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-4-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="40" y="872" width="270" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-4-1" value="AutoPatcher" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="310" y="872" width="250" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-4-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_patcher/backport.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="560" y="872" width="1000" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-5-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;tests&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="40" y="924" width="270" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-5-1" value="AutoAuditor" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="310" y="924" width="250" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-5-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_auditor/test_cases.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="560" y="924" width="1000" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-6-0" value="Original source diff" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="40" y="976" width="270" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-6-1" value="Orchestrator workflow" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="310" y="976" width="250" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-6-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/orchestrator/original.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="560" y="976" width="1000" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-7-0" value="Final validated export" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1028" width="270" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-7-1" value="Orchestrator workflow" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="310" y="1028" width="250" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="artifacts-row-7-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/orchestrator/backport.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
-          <mxGeometry x="560" y="1028" width="1000" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="private-state" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Private run state&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;&amp;lt;Global.tmp&amp;gt;/backport/sha256(sessionID)/runID/state.json&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Stores commits, workspaces, worker session IDs / statuses / waitingFor, artifact paths / hashes, source validation, target assembly, and final patch path.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Worker statuses: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;pending, running, waiting, completed, failed&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Tool callers resolve run state under their own session ID.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1140" width="740" height="230" as="geometry" />
-        </mxCell>
-        <mxCell id="shared-memory" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Shared progress and validation log&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;&amp;lt;root&amp;gt;/memory.md&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Append-only summaries record handoffs, worker reports, dependencies, artifact paths, application results, and validation diagnostics.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Patch bytes are read directly from shared files; messages and update inputs carry paths and summaries.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="820" y="1140" width="740" height="230" as="geometry" />
-        </mxCell>
-        <mxCell id="integrity" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Validation freshness&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;SHA-256 verifies registered artifact contents. Source validation covers environmentSource + tests + sourceCommand.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Target validation requires the recorded complete artifact set and candidate diff. Changed artifacts invalidate target assembly and the final export.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f5f3ff;strokeColor=#8b5cf6;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1420" width="1520" height="110" as="geometry" />
-        </mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
-  <diagram id="code-maintenance" name="4. Code map and maintenance">
-    <mxGraphModel dx="1600" dy="1520" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1520" math="0" shadow="0" background="#ffffff">
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="title" value="&lt;b&gt;Backport architecture — code map and maintenance&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="25" width="1520" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="subtitle" value="Editable architecture reference. Match these modules, ownership boundaries, and TODO states to the current implementation." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="40" y="85" width="1520" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="internal" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Built-in plugin registration&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/plugin/internal.ts&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;OrchestratorPlugin.Plugin&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;OrchestratorTools.Plugin&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;AuditorTool.Plugin · EnvBuilderTool.Plugin&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="40" y="160" width="460" height="190" as="geometry" />
-        </mxCell>
-        <mxCell id="agent-reg" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Agent configuration and delegation policy&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/plugin/orchestrator.ts&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Applies Build’s baseline configuration to Orchestrator and all three workers.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Workers are hidden subagents and cannot delegate. The permission hook permits only Orchestrator to delegate to these workers.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="620" y="160" width="940" height="190" as="geometry" />
-        </mxCell>
-        <mxCell id="edge-1" value="register agents" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="internal" target="agent-reg">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="agents" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Agent roles and model instructions&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/plugin/backport/&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;orchestrator.ts&lt;/span&gt; — primary coordination instructions.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;patcher.ts + patcher-workflow.ts&lt;/span&gt; — implementation worker.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;auditor.ts + auditor-workflow.ts&lt;/span&gt; — regression-test worker.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;env-builder.ts + env-builder-workflow.ts&lt;/span&gt; — environment worker.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;The *-workflow.ts worker files export model instruction strings. Orchestrator’s workflow engine implements executable operations.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" vertex="1" parent="1">
-          <mxGeometry x="40" y="460" width="720" height="300" as="geometry" />
-        </mxCell>
-        <mxCell id="workflow" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Executable workflow engine&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/plugin/backport/orchestrator-workflow.ts&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;OrchestratorWorkflow.make(AppProcess, FSUtil)&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;prepare · update · status · apply · validate&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Defines worker / artifact / state schemas, ownership, Git execution, state and memory persistence, disposable assembly, content hashes, and validation.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Uses Location-scoped filesystem and process services captured by the tool plugin.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="820" y="460" width="740" height="300" as="geometry" />
-        </mxCell>
-        <mxCell id="edge-2" value="configure roles" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.2;exitY=1;entryX=0.75;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="agent-reg" target="agents">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="808" y="405" />
-              <mxPoint x="580" y="405" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="tools" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Agent-facing tool adapters&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/tool/plugin/backport/&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;orchestrator.ts&lt;/span&gt; → &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;OrchestratorTools&lt;/span&gt;: five implemented tools.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;auditor.ts&lt;/span&gt; → &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;AuditorTool&lt;/span&gt;: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;auto_auditor_validate&lt;/span&gt; TODO.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;env-builder.ts&lt;/span&gt; → &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;EnvBuilderTool&lt;/span&gt;: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;auto_env_validate&lt;/span&gt; TODO.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Each adapter defines schemas, ownership checks, model visibility, and its execution handler. Orchestrator’s adapter also owns permissions and per-run locking.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
-          <mxGeometry x="40" y="850" width="720" height="280" as="geometry" />
-        </mxCell>
-        <mxCell id="edge-3" value="five active handlers call workflow" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=1;exitY=0.35;entryX=0.15;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="tools" target="workflow">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="790" y="948" />
-              <mxPoint x="790" y="800" />
-              <mxPoint x="931" y="800" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="tests" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Existing implementation checks&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/test/orchestrator-workflow.test.ts&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Real Git copies and subprocesses cover isolation, source validation, conflicting patches, clean retries, artifact ownership, invalidation, and final export.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/test/tool-subagent.test.ts&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Production registration and permission checks cover Orchestrator ownership and worker delegation restrictions.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Workflow tests use local execution scripts and require no Docker daemon.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
-          <mxGeometry x="820" y="850" width="740" height="280" as="geometry" />
-        </mxCell>
-        <mxCell id="maintenance" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Keep this file synchronized with backport code&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;AGENTS.md&lt;/span&gt; requires changes to &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backprotarchitecture.drawio&lt;/span&gt; in the same change as backport code or tests.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Update affected agents, tools, implemented / TODO states, permissions, module paths, workspaces, artifact ownership, persistent state, and validation / correction flow.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Preserve native editable draw.io pages, shapes, labels, and connectors. The dedicated worker validators remain TODOs until their execution handlers are implemented.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f5f3ff;strokeColor=#8b5cf6;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1230" width="1520" height="200" as="geometry" />
-        </mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
+<mxfile host="65bd71144e" compressed="false">
+    <diagram id="agents-tools" name="1. Agents and tools">
+        <mxGraphModel dx="2171" dy="1333" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1360" background="#ffffff" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;spacing=0;" value="&lt;b&gt;Backport architecture — agents and tools&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="1520" x="40" y="25" as="geometry"/>
+                </mxCell>
+                <mxCell id="subtitle" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;spacing=0;" value="Four agents, five Orchestrator tools, two AutoAuditor tools, and one AutoEnv placeholder." vertex="1">
+                    <mxGeometry height="45" width="1520" x="40" y="85" as="geometry"/>
+                </mxCell>
+                <mxCell id="request" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Backport request&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Repository defaults to the current Location.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceAfter&lt;/span&gt;: commit containing the change.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;target&lt;/span&gt;: version receiving the backport.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceBefore&lt;/span&gt;: inferred from a sole parent; explicit for root or merge commits.&lt;/div&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="280" width="350" x="40" y="160" as="geometry"/>
+                </mxCell>
+                <mxCell id="orchestrator" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" value="&lt;b&gt;Orchestrator ? primary&lt;/b&gt;&lt;br&gt;Launches and resumes three workers; routes dependency paths and findings.&lt;br&gt;&lt;br&gt;&lt;b&gt;Active tools&lt;/b&gt;&lt;br&gt;backport_prepare ? prepare&lt;br&gt;backport_update ? update&lt;br&gt;backport_status ? status&lt;br&gt;backport_apply ? apply&lt;br&gt;backport_validate ? source, target-before, target" vertex="1">
+                    <mxGeometry height="350" width="600" x="500" y="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="policy" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Agent and permission boundaries&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Only Orchestrator can call the five &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_*&lt;/span&gt; tools.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Only Orchestrator may delegate to the hidden backport workers.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Workers cannot delegate or contact one another directly.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Permission checks cover backport access, local directory / HTTPS access, and script execution.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Tool visibility filters accompany execution-time agent checks.&lt;/div&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="350" width="350" x="1210" y="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="patcher" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;AutoPatcher · implementation worker&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;agent ID: patcher&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Adapts the original source change to the target version.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Publishes a complete replacement &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport&lt;/span&gt; patch.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Owns its target copy and reports artifact paths to Orchestrator.&lt;/div&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="230" width="460" x="40" y="620" as="geometry"/>
+                </mxCell>
+                <mxCell id="auditor" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" value="&lt;b&gt;AutoAuditor ? regression-test worker&lt;/b&gt;&lt;br&gt;Agent ID: auditor&lt;br&gt;Uses the shared OpenCode LLM runner to submit source tests and adapt an independent target suite.&lt;br&gt;Uses case-level validation and reports manifest and evidence paths to Orchestrator." vertex="1">
+                    <mxGeometry height="230" width="460" x="570" y="620" as="geometry"/>
+                </mxCell>
+                <mxCell id="env" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f5f3ff;strokeColor=#8b5cf6;" value="&lt;b&gt;AutoEnv ? environment worker&lt;/b&gt;&lt;br&gt;Owns source and target environment patches and Docker scripts. Each script runs on both sides of its comparison and emits case-results JSON or JUnit XML." vertex="1">
+                    <mxGeometry height="230" width="460" x="1100" y="620" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-1" edge="1" parent="1" source="request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=1;exitY=0.4;entryX=0;entryY=0.4;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="orchestrator" value="request">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-2" edge="1" parent="1" source="orchestrator" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#2563eb;fontColor=#2563eb;labelBackgroundColor=#ffffff;exitX=0.15;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;startArrow=block;startFill=1;" target="patcher" value="launch / resume · reports">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint y="-12" as="offset"/>
+                        <Array as="points">
+                            <mxPoint x="590" y="550"/>
+                            <mxPoint x="270" y="550"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-3" edge="1" parent="1" source="orchestrator" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#2563eb;fontColor=#2563eb;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;startArrow=block;startFill=1;" target="auditor" value="launch / resume · reports">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-4" edge="1" parent="1" source="orchestrator" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#2563eb;fontColor=#2563eb;labelBackgroundColor=#ffffff;exitX=0.85;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;startArrow=block;startFill=1;" target="env" value="launch / resume · reports">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint y="-12" as="offset"/>
+                        <Array as="points">
+                            <mxPoint x="1010" y="550"/>
+                            <mxPoint x="1330" y="550"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="shared-tools" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Shared built-in tools&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;All four agents use normal file, search, and shell tools, subject to configured permissions.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;AutoPatcher has no dedicated backport tool.&lt;/div&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="150" width="460" x="40" y="930" as="geometry"/>
+                </mxCell>
+                <mxCell id="auditor-todo" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" value="&lt;b&gt;AutoAuditor tools ? active&lt;/b&gt;&lt;br&gt;auto_auditor_submit: runID, stage, suite ? manifest reference.&lt;br&gt;auto_auditor_validate: runID, stage: per-test evidence.&lt;br&gt;Restricted to the assigned child of the owning Orchestrator." vertex="1">
+                    <mxGeometry height="150" width="460" x="570" y="930" as="geometry"/>
+                </mxCell>
+                <mxCell id="env-todo" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#fffbeb;strokeColor=#d97706;dashed=1;dashPattern=6 4;" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;auto_env_validate · TODO&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;AutoEnv-only; inputs: &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;worktree, command&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Registered scaffold; currently returns “not implemented”.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Future execution: build / run the Docker environment.&lt;/div&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="150" width="460" x="1100" y="930" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-5" edge="1" parent="1" source="auditor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#d97706;fontColor=#d97706;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;dashed=1;dashPattern=6 4;" target="auditor-todo" value="submit / validate">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-6" edge="1" parent="1" source="env" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#d97706;fontColor=#d97706;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;dashed=1;dashPattern=6 4;" target="env-todo" value="dedicated tool scaffold">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="engine" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" value="&lt;b&gt;Shared backport workflow&lt;/b&gt;&lt;br&gt;plugin/backport/orchestrator-workflow.ts runs Git, state, patching and validation. auditor-evidence.ts enforces suite paths and report acceptance. Tools share per-run locking." vertex="1">
+                    <mxGeometry height="170" width="1000" x="40" y="1140" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Reading this diagram&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Blue: primary coordination and active tools.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Green / purple: independent workers.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Dashed amber: registered TODO tools.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Reports contain paths and findings; patch contents stay on disk.&lt;/div&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="170" width="460" x="1100" y="1140" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="execution-flow" name="2. Execution and retry flow">
+        <mxGraphModel dx="1600" dy="2040" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="2040" math="0" shadow="0" background="#ffffff">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="&lt;b&gt;Backport architecture — execution and retry flow&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;spacing=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="25" width="1520" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="subtitle" value="AutoAuditor submits separately versioned suites; worker and Orchestrator checks use the same language-neutral validation runtime." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;spacing=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="85" width="1520" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="prepare" value="&lt;b&gt;1 ? Prepare the run&lt;/b&gt;&lt;br&gt;Resolve Git commits, save original patch, create seven inspection and assembly copies, shared artifact paths, state and memory." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="460" y="150" width="680" height="140" as="geometry"/>
+                </mxCell>
+                <mxCell id="parallel" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;2 · Start all workers before waiting&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;subagent(patcher), subagent(auditor), subagent(env-builder)&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;AutoPatcher adapts code; AutoAuditor writes tests; AutoEnv prepares both environments and Docker scripts.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Workers publish complete files and send paths / dependency requests through Orchestrator.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" vertex="1" parent="1">
+                    <mxGeometry x="460" y="360" width="680" height="170" as="geometry"/>
+                </mxCell>
+                <mxCell id="register" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;3 · Record reports and register artifacts&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_update → workflow.update()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Record worker session / status / waitingFor and memory entries. Enforce artifact ownership and shared publication directories.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Store file hashes; changed artifacts invalidate affected validation and target assembly.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="460" y="600" width="680" height="160" as="geometry"/>
+                </mxCell>
+                <mxCell id="source" value="&lt;b&gt;4 ? Prove the source regression&lt;/b&gt;&lt;br&gt;Validate the identical source suite and runner on fresh source-before and source-after copies.&lt;br&gt;Before: expected assertion failure. After: all expected cases pass.&lt;br&gt;Fresh case-results JSON or JUnit XML is required; missing cases, skips and runtime errors are rejected." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="460" y="840" width="680" height="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="apply" value="&lt;b&gt;5 ? Adapt tests and assemble the target&lt;/b&gt;&lt;br&gt;Register AutoAuditor?s target suite derived from the accepted source suite.&lt;br&gt;Run target-before validation to prove an assertion failure without the backport.&lt;br&gt;Apply target environment ? production backport ? adapted tests." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="460" y="1120" width="680" height="170" as="geometry"/>
+                </mxCell>
+                <mxCell id="target" value="&lt;b&gt;6 ? Validate the patched target&lt;/b&gt;&lt;br&gt;Require current source proof, target-before proof, and unchanged assembled candidate.&lt;br&gt;Run the same target suite and command on a fresh patched checkout. All expected cases must pass." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="460" y="1370" width="680" height="200" as="geometry"/>
+                </mxCell>
+                <mxCell id="export" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;7 · Export only the implementation patch&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/orchestrator/backport.patch&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Copy the registered AutoPatcher patch after target checks pass; persist &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;finalPatch&lt;/span&gt; and return &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;validated&lt;/span&gt;.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Environment and regression-test patches remain separate artifacts.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" vertex="1" parent="1">
+                    <mxGeometry x="460" y="1650" width="680" height="170" as="geometry"/>
+                </mxCell>
+                <mxCell id="finish" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;8 · Report the result&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Present the final patch path and passing checks.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;A Git commit requires the user’s choice. Push and merge require separate requests.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
+                    <mxGeometry x="460" y="1870" width="680" height="130" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-1" value="prepared runID and paths" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="prepare" target="parallel">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-2" value="worker reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="parallel" target="register">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-3" value="validate source when needed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="register" target="source">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-4" value="accepted source suite" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="source" target="apply">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-5" value="target baseline + assembly" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="apply" target="target">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-6" value="checks pass; candidate unchanged" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="target" target="export">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-7" value="validated" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="export" target="finish">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="resume" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Resume and recover&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_status → workflow.status()&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Reload saved state after resuming a session.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Use &lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport_update&lt;/span&gt; for every handoff, response, dependency request, finding, and artifact notification.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="600" width="350" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="scripts" value="&lt;b&gt;Execution and evidence&lt;/b&gt;&lt;br&gt;Shell permission precedes script execution. Each attempt has a new checkout, a 10-minute timeout, bounded logs, and unique JSON and XML report paths. AutoEnv?s script manages Docker." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="870" width="350" height="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="todo-note" value="&lt;b&gt;Worker tools&lt;/b&gt;&lt;br&gt;auto_auditor_submit and auto_auditor_validate are implemented. The worker can validate source and target-before; Orchestrator owns final target validation.&lt;br&gt;auto_env_validate is still a placeholder." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#fffbeb;strokeColor=#d97706;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="1370" width="350" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="correction" value="&lt;b&gt;Failures ? correct the owning artifact&lt;/b&gt;&lt;br&gt;Environment failures ? AutoEnv. Production conflicts or failures ? AutoPatcher. Test design/adaptation failures ? AutoAuditor. Route check.json and artifact paths through Orchestrator; register complete replacements and repeat invalidated checks." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#fff1f2;strokeColor=#e11d48;" vertex="1" parent="1">
+                    <mxGeometry x="1210" y="840" width="350" height="490" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-8" value="fail" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#e11d48;fontColor=#e11d48;labelBackgroundColor=#ffffff;exitX=1;exitY=0.4;entryX=0;entryY=0.16;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="source" target="correction">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-9" value="conflict" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#e11d48;fontColor=#e11d48;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.75;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="apply" target="correction">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-10" value="failure / changed checkout" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#e11d48;fontColor=#e11d48;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0.5;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="target" target="correction">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                        <Array as="points">
+                            <mxPoint x="1385" y="1470"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="edge-11" value="register replacements" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#e11d48;fontColor=#e11d48;labelBackgroundColor=#ffffff;exitX=1;exitY=0.15;entryX=1;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="correction" target="register">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                        <Array as="points">
+                            <mxPoint x="1580" y="914"/>
+                            <mxPoint x="1580" y="680"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="workspaces-artifacts" name="3. Workspaces, artifacts and state">
+        <mxGraphModel dx="1600" dy="1550" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1550" math="0" shadow="0" background="#ffffff">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="&lt;b&gt;Backport architecture — workspaces, artifacts and state&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;spacing=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="25" width="1520" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="subtitle" value="Paths below are relative to root unless stated otherwise. root is the local repository, or an isolated run directory for HTTPS inputs." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;spacing=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="85" width="1520" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspace-title" value="Seven prepared Git copies, plus fresh validation copies per attempt" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=20;fontColor=#475569;spacing=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="150" width="1520" height="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-header-0" value="&lt;b&gt;Owner&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="205" width="250" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-header-1" value="&lt;b&gt;Repository copy&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
+                    <mxGeometry x="290" y="205" width="470" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-header-2" value="&lt;b&gt;Base commit&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
+                    <mxGeometry x="760" y="205" width="200" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-header-3" value="&lt;b&gt;Purpose&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
+                    <mxGeometry x="960" y="205" width="600" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-0-0" value="Orchestrator" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="249" width="250" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-0-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/orchestrator&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="290" y="249" width="470" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-0-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;target&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="760" y="249" width="200" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-0-3" value="Target assembly; final validation uses a fresh run-owned copy" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="960" y="249" width="600" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-1-0" value="AutoPatcher" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="303" width="250" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-1-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/auto_patcher&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="290" y="303" width="470" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-1-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;target&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="760" y="303" width="200" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-1-3" value="Adapt the original implementation change" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="960" y="303" width="600" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-2-0" value="AutoAuditor" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="357" width="250" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-2-1" value=".workspace/auto_auditor&lt;br&gt;.workspace/auto_auditor_before&lt;br&gt;.workspace/auto_auditor_target" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="290" y="357" width="470" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-2-2" value="sourceAfter&lt;br&gt;sourceBefore&lt;br&gt;target" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="760" y="357" width="200" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-2-3" value="Inspect both source versions and the older target for test generation and adaptation" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="960" y="357" width="600" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-3-0" value="AutoEnv — source" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="411" width="250" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-3-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/auto_env/source&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="290" y="411" width="470" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-3-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceAfter&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="760" y="411" width="200" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-3-3" value="Prepare source dependencies and Docker setup" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="960" y="411" width="600" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-4-0" value="AutoEnv — target" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="465" width="250" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-4-1" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.workspace/auto_env/target&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="290" y="465" width="470" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-4-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;target&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="760" y="465" width="200" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspaces-row-4-3" value="Prepare target dependencies and Docker setup" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="960" y="465" width="600" height="54" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-title" value="&lt;b&gt;Published files and ownership&lt;/b&gt; · environment patches may be empty; other registered artifacts must contain data." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=18;fontColor=#475569;spacing=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="555" width="1520" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-header-0" value="&lt;b&gt;Artifact&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="620" width="270" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-header-1" value="&lt;b&gt;Owner&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="620" width="250" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-header-2" value="&lt;b&gt;Shared filesystem path&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;fontFamily=Arial;fontSize=14;fontColor=#ffffff;fillColor=#334155;strokeColor=#334155;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="620" width="1000" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-0-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;environmentSource&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="664" width="270" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-0-1" value="AutoEnv" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="664" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-0-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_env/source/environment.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="664" width="1000" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-1-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;environmentTarget&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="716" width="270" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-1-1" value="AutoEnv" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="716" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-1-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_env/target/environment.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="716" width="1000" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-2-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;sourceCommand&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="768" width="270" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-2-1" value="AutoEnv" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="768" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-2-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_env/source/docker_command.sh&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="768" width="1000" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-3-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;targetCommand&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="820" width="270" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-3-1" value="AutoEnv" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="820" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-3-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_env/target/docker_command.sh&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="820" width="1000" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-4-0" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;backport&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="872" width="270" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-4-1" value="AutoPatcher" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="872" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-4-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/auto_patcher/backport.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="872" width="1000" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-5-0" value="sourceSuite / targetSuite" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="924" width="270" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-5-1" value="AutoAuditor" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="924" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-5-2" value=".patches/auto_auditor/{source,target}/suite-&amp;lt;id&amp;gt;.json&lt;br&gt;Runtime exports tests.patch per validation attempt" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="924" width="1000" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-6-0" value="Original source diff" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="976" width="270" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-6-1" value="Orchestrator workflow" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="976" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-6-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/orchestrator/original.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#ffffff;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="976" width="1000" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-7-0" value="Final validated export" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="1028" width="270" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-7-1" value="Orchestrator workflow" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="310" y="1028" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="artifacts-row-7-2" value="&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;.patches/orchestrator/backport.patch&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontFamily=Arial;fontSize=14;fontColor=#0f172a;strokeColor=#cbd5e1;fillColor=#f8fafc;" vertex="1" parent="1">
+                    <mxGeometry x="560" y="1028" width="1000" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="private-state" value="&lt;b&gt;Session-owned state and evidence&lt;/b&gt;&lt;br&gt;Global.tmp/backport/sha256(parentSessionID)/runID/state.json stores workspace paths, assigned workers, artifacts and validation hashes.&lt;br&gt;validation/&amp;lt;phase-id&amp;gt;/ contains a fresh checkout, check.json, tests.patch, script snapshot and results.json or junit.xml when available." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="1140" width="740" height="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="shared-memory" value="&lt;b&gt;Shared progress log&lt;/b&gt;&lt;br&gt;memory.md records handoffs, dependencies, manifests, corrections and evidence paths. Worker messages carry paths and findings, not file contents." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
+                    <mxGeometry x="820" y="1140" width="740" height="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="integrity" value="&lt;b&gt;Validation freshness&lt;/b&gt;&lt;br&gt;Source proof binds sourceSuite, environmentSource and sourceCommand. The target suite records its accepted source lineage. Target-before proof binds the target suite, environment and script; final validation also checks the production patch and candidate." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f5f3ff;strokeColor=#8b5cf6;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="1420" width="1520" height="110" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="code-maintenance" name="4. Code map and maintenance">
+        <mxGraphModel dx="1600" dy="1520" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1520" math="0" shadow="0" background="#ffffff">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="&lt;b&gt;Backport architecture — code map and maintenance&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;spacing=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="25" width="1520" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="subtitle" value="Editable architecture reference. Match these modules, ownership boundaries, and TODO states to the current implementation." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;spacing=0;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="85" width="1520" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="internal" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Built-in plugin registration&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/plugin/internal.ts&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;OrchestratorPlugin.Plugin&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;OrchestratorTools.Plugin&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;AuditorTool.Plugin · EnvBuilderTool.Plugin&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="160" width="460" height="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="agent-reg" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Agent configuration and delegation policy&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/plugin/orchestrator.ts&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Applies Build’s baseline configuration to Orchestrator and all three workers.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;Workers are hidden subagents and cannot delegate. The permission hook permits only Orchestrator to delegate to these workers.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="620" y="160" width="940" height="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-1" value="register agents" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="internal" target="agent-reg">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="agents" value="&lt;div style=&quot;line-height:1.35&quot;&gt;&lt;div style=&quot;font-size:18px;font-weight:bold&quot;&gt;Agent roles and model instructions&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;packages/core/src/plugin/backport/&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;orchestrator.ts&lt;/span&gt; — primary coordination instructions.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;patcher.ts + patcher-workflow.ts&lt;/span&gt; — implementation worker.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;auditor.ts + auditor-workflow.ts&lt;/span&gt; — regression-test worker.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;&lt;span style=&quot;font-family:monospace;font-size:13px&quot;&gt;env-builder.ts + env-builder-workflow.ts&lt;/span&gt; — environment worker.&lt;/div&gt;&lt;div style=&quot;margin-top:7px&quot;&gt;The *-workflow.ts worker files export model instruction strings. Orchestrator’s workflow engine implements executable operations.&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#ecfdf5;strokeColor=#10b981;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="460" width="720" height="300" as="geometry"/>
+                </mxCell>
+                <mxCell id="workflow" value="&lt;b&gt;Workflow and evidence&lt;/b&gt;&lt;br&gt;packages/core/src/plugin/backport/orchestrator-workflow.ts handles Git, suite submission, registration, state, execution and export.&lt;br&gt;auditor-evidence.ts defines manifest/path checks, JSON/XML result parsing and acceptance rules." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="820" y="460" width="740" height="300" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-2" value="configure roles" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=0.2;exitY=1;entryX=0.75;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="agent-reg" target="agents">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                        <Array as="points">
+                            <mxPoint x="808" y="405"/>
+                            <mxPoint x="580" y="405"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="tools" value="&lt;b&gt;Tool adapters ? packages/core/src/tool/plugin/backport/&lt;/b&gt;&lt;br&gt;orchestrator.ts: five active backport tools.&lt;br&gt;auditor.ts: active auto_auditor_submit and auto_auditor_validate, scoped to the assigned child.&lt;br&gt;env-builder.ts: auto_env_validate placeholder." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#eff6ff;strokeColor=#3b82f6;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="850" width="720" height="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge-3" value="active handlers call shared workflow" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2;fontFamily=Arial;fontSize=13;strokeColor=#64748b;fontColor=#64748b;labelBackgroundColor=#ffffff;exitX=1;exitY=0.35;entryX=0.15;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="tools" target="workflow">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="0" y="-12" as="offset"/>
+                        <Array as="points">
+                            <mxPoint x="790" y="948"/>
+                            <mxPoint x="790" y="800"/>
+                            <mxPoint x="931" y="800"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="tests" value="&lt;b&gt;Implementation checks&lt;/b&gt;&lt;br&gt;auditor-evidence.test.ts covers reports and path rules.&lt;br&gt;orchestrator-workflow.test.ts uses real Git and local commands to exercise both comparisons, invalidation, correction and export.&lt;br&gt;tool-subagent.test.ts covers registration and permission boundaries." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f8fafc;strokeColor=#94a3b8;" vertex="1" parent="1">
+                    <mxGeometry x="820" y="850" width="740" height="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="maintenance" value="&lt;b&gt;Keep the diagram synchronized&lt;/b&gt;&lt;br&gt;AGENTS.md requires updates alongside backport code and tests. Keep agent roles, tools, ownership, paths, validation state and correction flow current." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontFamily=Arial;fontSize=14;fontColor=#0f172a;spacing=16;strokeWidth=1.5;fillColor=#f5f3ff;strokeColor=#8b5cf6;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="1230" width="1520" height="200" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="ERy9KPLJ0ORkNMVMKIRQ" name="Auto-Auditor">
+        <mxGraphModel dx="1689" dy="1037" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1040" background="#ffffff" math="0" shadow="0">
+            <root>
+                <mxCell id="DUFnGVIquTXe16plEfHG-0"/>
+                <mxCell id="DUFnGVIquTXe16plEfHG-1" parent="DUFnGVIquTXe16plEfHG-0"/>
+                <mxCell id="aa-title" parent="DUFnGVIquTXe16plEfHG-1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0f172a;" value="&lt;b&gt;AutoAuditor - regression tests for a backport&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="46" width="1520" x="40" y="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-subtitle" parent="DUFnGVIquTXe16plEfHG-1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#475569;" value="AutoAuditor receives three repository versions. It proves the test detects the regression, then adapts it for the older target." vertex="1">
+                    <mxGeometry height="32" width="1520" x="40" y="72" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-patcher" parent="DUFnGVIquTXe16plEfHG-1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=14;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#ecfdf5;strokeColor=#10b981;" value="&lt;b&gt;AutoPatcher · production fix&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Sends:&lt;/b&gt; candidate production patch path and findings.&lt;br&gt;&lt;b&gt;Receives:&lt;/b&gt; production failure evidence and correction tasks." vertex="1">
+                    <mxGeometry height="150" width="335" x="40" y="124" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-orchestrator" parent="DUFnGVIquTXe16plEfHG-1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=14;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#eff6ff;strokeColor=#3b82f6;strokeWidth=2;" value="&lt;b&gt;Orchestrator · only communication channel&lt;/b&gt;&lt;br&gt;&lt;br&gt;Prepares checkouts, launches and resumes assigned workers, and registers artifacts with &lt;b&gt;backport_update&lt;/b&gt;.&lt;br&gt;Routes requirements, findings and corrections. Owns final patched-target validation and production patch export." vertex="1">
+                    <mxGeometry height="150" width="610" x="495" y="124" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-env" parent="DUFnGVIquTXe16plEfHG-1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=14;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#f5f3ff;strokeColor=#8b5cf6;" value="&lt;b&gt;AutoEnv · environments and runners&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Sends:&lt;/b&gt; source and target environment patches and Docker script paths.&lt;br&gt;&lt;b&gt;Receives:&lt;/b&gt; test selectors, case-result requirements and runner failure evidence." vertex="1">
+                    <mxGeometry height="150" width="335" x="1225" y="124" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-patcher-channel" edge="1" parent="DUFnGVIquTXe16plEfHG-1" source="aa-patcher" style="edgeStyle=orthogonalEdgeStyle;html=1;startArrow=block;endArrow=block;startFill=1;endFill=1;strokeWidth=2;strokeColor=#2563eb;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="aa-orchestrator" value="handoff / reports">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-env-channel" edge="1" parent="DUFnGVIquTXe16plEfHG-1" source="aa-orchestrator" style="edgeStyle=orthogonalEdgeStyle;html=1;startArrow=block;endArrow=block;startFill=1;endFill=1;strokeWidth=2;strokeColor=#2563eb;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="aa-env" value="handoff / reports">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-inputs" parent="DUFnGVIquTXe16plEfHG-1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=14;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#f8fafc;strokeColor=#94a3b8;" value="&lt;b&gt;Inputs from Orchestrator&lt;/b&gt;&lt;br&gt;&lt;br&gt;Run ID, original diff path and resolved commits with three inspection checkouts:&lt;br&gt;1. Source before the fix · 2. Source after the fix · 3. Older target before the backport&lt;br&gt;&lt;br&gt;Follow-ups: registered environment patches and runner paths from AutoEnv, plus correction requests when needed." vertex="1">
+                    <mxGeometry height="170" width="740" x="40" y="330" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-outputs" parent="DUFnGVIquTXe16plEfHG-1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=14;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#f8fafc;strokeColor=#94a3b8;" value="&lt;b&gt;Outputs reported to Orchestrator&lt;/b&gt;&lt;br&gt;&lt;br&gt;Versioned source and adapted target suite paths, expected test IDs, runner requirements and dependency requests.&lt;br&gt;&lt;br&gt;Validation outcome, missing or failed cases, diagnostics and evidence paths. Each completed check keeps &lt;b&gt;check.json&lt;/b&gt;, a test-only patch and JSON or XML results when produced." vertex="1">
+                    <mxGeometry height="170" width="740" x="820" y="330" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-launch" edge="1" parent="DUFnGVIquTXe16plEfHG-1" source="aa-orchestrator" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2563eb;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" target="aa-inputs">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="648" y="302"/>
+                            <mxPoint x="410" y="302"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="aa-report" edge="1" parent="DUFnGVIquTXe16plEfHG-1" source="aa-outputs" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2563eb;exitX=0.5;exitY=0;entryX=0.75;entryY=1;" target="aa-orchestrator">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1190" y="302"/>
+                            <mxPoint x="952" y="302"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="aa-boundary" parent="DUFnGVIquTXe16plEfHG-1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingTop=14;spacingLeft=20;fontFamily=Arial;fontSize=20;fontColor=#0f172a;fillColor=#f0fdfa;strokeColor=#0f766e;strokeWidth=2;container=1;collapsible=0;" value="&lt;b&gt;Inside AutoAuditor and its tools&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="410" width="1520" x="40" y="548" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-generate" parent="aa-boundary" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#ffffff;strokeColor=#10b981;" value="&lt;b&gt;1 · Generate source tests&lt;/b&gt;&lt;br&gt;&lt;br&gt;OpenCode LLM inspects the original diff, both source versions and existing test conventions.&lt;br&gt;&lt;br&gt;&lt;b&gt;auto_auditor_submit&lt;/b&gt; saves new test/fixture files, expected test IDs and rationale in a source manifest." vertex="1">
+                    <mxGeometry height="189" width="330" x="24" y="62" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-source" parent="aa-boundary" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#ffffff;strokeColor=#3b82f6;" value="&lt;b&gt;2 · Prove the source regression&lt;/b&gt;&lt;br&gt;&lt;br&gt;After artifact registration, &lt;b&gt;auto_auditor_validate(source)&lt;/b&gt; runs identical tests and the same runner on both source commits.&lt;br&gt;&lt;br&gt;&lt;b&gt;Before:&lt;/b&gt; expected assertion failure.&lt;br&gt;&lt;b&gt;After:&lt;/b&gt; all reported tests pass." vertex="1">
+                    <mxGeometry height="189" width="330" x="405" y="62" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-adapt" parent="aa-boundary" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#ffffff;strokeColor=#10b981;" value="&lt;b&gt;3 · Adapt tests to the older target&lt;/b&gt;&lt;br&gt;&lt;br&gt;The LLM adapts the accepted source tests to the target APIs and test framework, keeping the behavior under test.&lt;br&gt;&lt;br&gt;&lt;b&gt;auto_auditor_submit&lt;/b&gt; saves a separate target manifest linked to the accepted source suite." vertex="1">
+                    <mxGeometry height="189" width="330" x="786" y="62" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-target" parent="aa-boundary" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#ffffff;strokeColor=#3b82f6;" value="&lt;b&gt;4 · Prove the target regression&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;auto_auditor_validate(target-before)&lt;/b&gt; runs the adapted tests with AutoEnv&#39;s target runner on the unpatched target.&lt;br&gt;&lt;br&gt;An expected assertion must fail. Orchestrator later checks that the same adapted tests pass with the fix." vertex="1">
+                    <mxGeometry height="189" width="330" x="1167" y="62" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-step-1" edge="1" parent="aa-boundary" source="aa-generate" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0f766e;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="aa-source">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-step-2" edge="1" parent="aa-boundary" source="aa-source" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0f766e;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="aa-adapt">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-step-3" edge="1" parent="aa-boundary" source="aa-adapt" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0f766e;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="aa-target">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-rules" parent="aa-boundary" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#eff6ff;strokeColor=#93c5fd;" value="&lt;b&gt;Validation in steps 2 and 4&lt;/b&gt;&lt;br&gt;The runtime writes new test files to fresh checkouts and reads fresh case-results JSON or JUnit XML. Missing cases, skips, runtime errors, timeouts or edits to the tracked candidate cannot count as proof." vertex="1">
+                    <mxGeometry height="105" width="710" x="24" y="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-retry" parent="aa-boundary" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontFamily=Arial;fontSize=15;fontColor=#0f172a;fillColor=#fff7ed;strokeColor=#fdba74;" value="&lt;b&gt;If a check fails&lt;/b&gt;&lt;br&gt;Send evidence to Orchestrator. It routes test fixes back to the same AutoAuditor session, environment failures to AutoEnv, and production failures to AutoPatcher. Register replacements and rerun affected checks." vertex="1">
+                    <mxGeometry height="105" width="740" x="756" y="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-in" edge="1" parent="DUFnGVIquTXe16plEfHG-1" source="aa-inputs" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2563eb;exitX=0.5;exitY=1;entryX=0.2434;entryY=0;" target="aa-boundary">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-out" edge="1" parent="DUFnGVIquTXe16plEfHG-1" source="aa-boundary" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2563eb;exitX=0.7566;exitY=0;entryX=0.5;entryY=1;" target="aa-outputs">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="aa-footer" parent="DUFnGVIquTXe16plEfHG-1" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#475569;" value="Workers exchange paths and findings through Orchestrator. Suite contents, patches and evidence stay on disk." vertex="1">
+                    <mxGeometry height="35" width="1520" x="40" y="974" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
 </mxfile>

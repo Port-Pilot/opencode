@@ -6,17 +6,17 @@ import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
 import { AppProcess } from "@opencode/util/process"
 import { Effect, Schema } from "effect"
-import { createHash, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import path from "node:path"
-import { KeyedMutex } from "../../../effect/keyed-mutex.js"
 import { Permission } from "../../../permission.js"
+import { AuditorEvidence } from "../../../plugin/backport/auditor-evidence.js"
 import { OrchestratorWorkflow } from "../../../plugin/backport/orchestrator-workflow.js"
 import { OrchestratorAgent } from "../../../plugin/backport/orchestrator.js"
 
 const action = "backport"
 const Commit = Schema.String.check(Schema.isPattern(/^[0-9a-f]{7,64}$/i))
-const RunID = Schema.String.check(Schema.isPattern(/^[0-9a-f-]{36}$/))
-const Phase = Schema.Literals(["source", "target"])
+const { RunID, locks, runDirectory } = OrchestratorWorkflow
+const Phase = Schema.Literals(["source", "target-before", "target"])
 const tools = ["backport_prepare", "backport_update", "backport_status", "backport_apply", "backport_validate"]
 /** Patch assembly reports either a ready target checkout or the artifact that needs correction. */
 const Application = Schema.Struct({
@@ -26,23 +26,19 @@ const Application = Schema.Struct({
   diagnostics: Schema.optionalKey(Schema.String),
 })
 /** Validation reports source or target results, failure evidence, and the final patch path when available. */
-const Validation = Schema.Struct({
-  status: Schema.Literals(["needs_patch", "needs_review", "checkout_changed", "source_validated", "validated"]),
+export const Validation = Schema.Struct({
+  status: Schema.Literals([
+    "needs_patch",
+    "needs_review",
+    "source_validated",
+    "target_baseline_validated",
+    "validated",
+  ]),
   finalPatch: Schema.optionalKey(Schema.String),
   worktree: Schema.optionalKey(Schema.String),
   artifact: Schema.optionalKey(OrchestratorWorkflow.ArtifactKind),
   diagnostics: Schema.optionalKey(Schema.String),
-  phase: Schema.optionalKey(Phase),
-  checks: Schema.optionalKey(
-    Schema.Array(
-      Schema.Struct({
-        phase: Phase,
-        command: Schema.Array(Schema.String),
-        exitCode: Schema.NullOr(Schema.Number),
-        diagnostics: Schema.String,
-      }),
-    ),
-  ),
+  checks: Schema.optionalKey(Schema.Array(AuditorEvidence.Check)),
 })
 
 /** Expose the workflow operations as five tools reserved for the Orchestrator agent. */
@@ -55,12 +51,8 @@ export const Plugin = {
     const global = yield* Global.Service
     const permission = yield* Permission.Service
     const workflow = OrchestratorWorkflow.make(processes, fs)
-    // Serialize calls that read or modify the same run while allowing independent runs to proceed.
-    const locks = KeyedMutex.makeUnsafe<string>()
-
     /** Locate private run state under a hashed caller session ID, separate from shared worker artifacts. */
-    const directory = (sessionID: string, runID: string) =>
-      path.join(global.tmp, "backport", createHash("sha256").update(sessionID).digest("hex"), runID)
+    const directory = (sessionID: string, runID: string) => runDirectory(global.tmp, sessionID, runID)
     /** Require Orchestrator identity and the caller's backport permission before accessing a run or repository. */
     const authorize = (context: Parameters<typeof Permission.invocation>[0], resource: string) =>
       context.agent !== OrchestratorAgent.id
@@ -156,7 +148,7 @@ export const Plugin = {
           name: "backport_apply",
           options: { codemode: false, permission: action },
           description:
-            "Rebuild only the disposable Orchestrator target copy and apply the registered target environment, backport, and test patches from the shared filesystem, in that order. Returns the failing artifact on an application conflict. Reapply after any patch update.",
+            "Rebuild the disposable Orchestrator target copy with the registered target environment, backport patch, and adapted test suite, in that order. Reapply after any artifact update.",
           input: Schema.Struct({ runID: RunID }),
           output: Application,
           /** Rebuild the disposable target from the registered environment, implementation, and test patches. */
@@ -172,7 +164,7 @@ export const Plugin = {
           name: "backport_validate",
           options: { codemode: false, permission: action },
           description:
-            "Execute AutoEnv's registered docker_command.sh from the source or target copy. Source validation rebuilds AutoAuditor's disposable source copy after its test patch is saved and the worker is idle. Target validation requires current source validation and backport_apply. Exports only the backport patch after tests pass and the candidate remains unchanged.",
+            "Collect fresh per-test evidence (case-results JSON or JUnit XML) using AutoEnv's registered script. Use source for both source commits, target-before for the unpatched target, and target for the final candidate after backport_apply. Only target can export the production patch.",
           input: Schema.Struct({ runID: RunID, phase: Phase }),
           output: Validation,
           /** Request permission for the selected script, then run source or target validation under the run lock. */
@@ -180,15 +172,13 @@ export const Plugin = {
             Effect.gen(function* () {
               const run = directory(context.sessionID, input.runID)
               yield* authorize(context, run)
-              const state = yield* workflow.status(run)
-              const command = input.phase === "source" ? state.artifacts.sourceCommand : state.artifacts.targetCommand
-              if (command)
-                yield* permission.assert({
-                  action: "shell",
-                  resources: [`sh ${command.path}`],
-                  ...Permission.invocation(context),
-                })
-              return result(yield* locks.withLock(run)(workflow.validate(run, input.phase)))
+              return result(
+                yield* locks.withLock(run)(
+                  workflow.validate(run, input.phase, (command) =>
+                    permission.assert({ action: "shell", resources: [command], ...Permission.invocation(context) }),
+                  ),
+                ),
+              )
             }).pipe(Effect.mapError(failed)),
         })
       })
