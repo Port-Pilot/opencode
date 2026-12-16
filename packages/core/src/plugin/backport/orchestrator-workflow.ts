@@ -1,22 +1,31 @@
 export * as OrchestratorWorkflow from "./orchestrator-workflow.js"
 
-import { Effect, Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import { ChildProcess } from "effect/process"
 import type { FSUtil } from "@opencode/util/fs-util"
 import { AppProcess } from "@opencode/util/process"
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import path from "node:path"
+import { KeyedMutex } from "../../effect/keyed-mutex.js"
+import { gitbash } from "../../shell/select.js"
 import { gitExecutable } from "../../util/git-executable.js"
 import { VcsPatch } from "../../vcs/patch.js"
+import { AuditorEvidence } from "./auditor-evidence.js"
+
+export const RunID = Schema.String.check(Schema.isPattern(/^[0-9a-f-]{36}$/))
+export const runDirectory = (tmp: string, sessionID: string, runID: string) =>
+  path.join(tmp, "backport", createHash("sha256").update(sessionID).digest("hex"), runID)
+export const locks = KeyedMutex.makeUnsafe<string>()
 
 /** Worker identities accepted by progress updates and artifact ownership checks. */
 export const Worker = Schema.Literals(["patcher", "auditor", "env-builder"])
-/** The six worker-produced files needed to assemble and validate a complete backport. */
+/** Worker-produced files needed to assemble and validate a complete backport. */
 export const ArtifactKind = Schema.Literals([
   "environmentSource",
   "environmentTarget",
   "backport",
-  "tests",
+  "sourceSuite",
+  "targetSuite",
   "sourceCommand",
   "targetCommand",
 ])
@@ -53,13 +62,18 @@ export const State = Schema.Struct({
     auditor: Schema.String,
     environmentSource: Schema.String,
     environmentTarget: Schema.String,
+    auditorBefore: Schema.optionalKey(Schema.String),
+    auditorTarget: Schema.optionalKey(Schema.String),
   }),
   workers: Schema.Struct({ patcher: WorkerState, auditor: WorkerState, "env-builder": WorkerState }),
   artifacts: Schema.Struct({
     environmentSource: Schema.optionalKey(Artifact),
     environmentTarget: Schema.optionalKey(Artifact),
     backport: Schema.optionalKey(Artifact),
+    // Retained for decoding runs made before suite manifests replaced the single test patch.
     tests: Schema.optionalKey(Artifact),
+    sourceSuite: Schema.optionalKey(Artifact),
+    targetSuite: Schema.optionalKey(Artifact),
     sourceCommand: Schema.optionalKey(Artifact),
     targetCommand: Schema.optionalKey(Artifact),
   }),
@@ -84,6 +98,7 @@ export const State = Schema.Struct({
   ),
   // This hash ties successful source checks to the registered source environment, tests, and command.
   sourceValidation: Schema.optionalKey(Schema.String),
+  targetBaseline: Schema.optionalKey(Schema.String),
   // Both hashes must still match before the assembled target can be validated.
   applied: Schema.optionalKey(Schema.Struct({ artifacts: Schema.String, candidate: Schema.String })),
   // Present only after successful target validation exports the implementation patch.
@@ -93,6 +108,7 @@ export const State = Schema.Struct({
 const decodeState = Schema.decodeUnknownEffect(Schema.fromJsonString(State))
 /** Hash artifact contents or checkout diffs so later changes can invalidate validation. */
 const digest = (content: string | Uint8Array) => createHash("sha256").update(content).digest("hex")
+const utf8 = new TextDecoder()
 /** Require each artifact to be registered as output from the worker responsible for creating it. */
 const owners = {
   environmentSource: "env-builder",
@@ -100,7 +116,8 @@ const owners = {
   sourceCommand: "env-builder",
   targetCommand: "env-builder",
   backport: "patcher",
-  tests: "auditor",
+  sourceSuite: "auditor",
+  targetSuite: "auditor",
 } as const
 
 /** Return the shared publication paths for each worker's patches and Docker execution scripts. */
@@ -109,7 +126,8 @@ export function artifactPaths(root: string) {
     environmentSource: path.join(root, ".patches/auto_env/source/environment.patch"),
     environmentTarget: path.join(root, ".patches/auto_env/target/environment.patch"),
     backport: path.join(root, ".patches/auto_patcher/backport.patch"),
-    tests: path.join(root, ".patches/auto_auditor/test_cases.patch"),
+    sourceSuite: path.join(root, ".patches/auto_auditor/source/suite.json"),
+    targetSuite: path.join(root, ".patches/auto_auditor/target/suite.json"),
     sourceCommand: path.join(root, ".patches/auto_env/source/docker_command.sh"),
     targetCommand: path.join(root, ".patches/auto_env/target/docker_command.sh"),
   }
@@ -125,13 +143,13 @@ export function repository(input: string, directory: string) {
 /** Create the Git, filesystem, and validation operations used by Orchestrator's backport tools. */
 export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
   /** Run Git without interactive prompts, with consistent checkout settings, a timeout, and bounded output. */
-  const git = (cwd: string, args: string[]) =>
+  const git = (cwd: string, args: string[], input?: Uint8Array) =>
     processes.run(
       ChildProcess.make(gitExecutable(), ["-c", "core.autocrlf=false", "-c", "core.fsmonitor=false", ...args], {
         cwd,
         env: { GIT_TERMINAL_PROMPT: "0" },
         extendEnv: true,
-        stdin: "ignore",
+        stdin: input ? { stream: Stream.succeed(input), endOnDone: true } : "ignore",
       }),
       { timeout: "5 minutes", maxOutputBytes: VcsPatch.MAX_PATCH_BYTES, maxErrorBytes: 16_000 },
     )
@@ -153,14 +171,18 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
   /** Append progress, findings, or validation evidence to the run's shared memory.md log. */
   const remember = (state: typeof State.Type, summary: string) =>
     fs.writeFileString(path.join(state.root, "memory.md"), `\n${summary}\n`, { flag: "a" })
-  /** Stage all changes, including new files, and capture the disposable copy's binary diff against its base commit. */
-  const capture = Effect.fnUntraced(function* (worktree: string, commit: string) {
-    yield* checked(worktree, ["add", "-A", "--"])
-    return yield* checked(worktree, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", commit, "--"])
-  })
+  /** Include staged test files and tracked modifications, but ignore build output outside the index. */
+  const capture = (worktree: string, commit: string) =>
+    checked(worktree, ["diff", "--binary", "--no-ext-diff", "--no-textconv", commit, "--"])
   /** Identify the registered source environment, tests, and command covered by source validation. */
   const sourceStamp = (state: typeof State.Type) =>
-    digest(JSON.stringify([state.artifacts.environmentSource, state.artifacts.tests, state.artifacts.sourceCommand]))
+    digest(
+      JSON.stringify([state.artifacts.environmentSource, state.artifacts.sourceSuite, state.artifacts.sourceCommand]),
+    )
+  const baselineStamp = (state: typeof State.Type) =>
+    digest(
+      JSON.stringify([state.artifacts.environmentTarget, state.artifacts.targetSuite, state.artifacts.targetCommand]),
+    )
   /** Identify the complete registered artifact set that must match the assembled target candidate. */
   const targetStamp = (state: typeof State.Type) => digest(JSON.stringify(state.artifacts))
   const implementation = (state: typeof State.Type) =>
@@ -225,7 +247,19 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
           diagnostics: result.stderr.toString("utf8"),
         } as const
     }
-    return { status: "applied", worktree } as const
+    yield* fs.writeJson(evidence, {
+      ...check,
+      commit,
+      suite: state.artifacts[suiteKind],
+      environment: state.artifacts[source ? "environmentSource" : "environmentTarget"],
+      script: { path: command.path, digest: command.digest },
+      backport: phase === "target" ? state.artifacts.backport : undefined,
+    })
+    yield* remember(
+      state,
+      `## ${phase} validation\n${JSON.stringify({ exitCode, accepted: check.accepted, evidence })}`,
+    )
+    return { status: "checked", check } as const
   })
 
   return {
@@ -233,7 +267,7 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
     status: load,
     /**
      * Resolve the source and target commits, infer the source parent when possible, and save the original change.
-     * Create five isolated repository copies, shared artifact directories, initial state, and memory.md.
+     * Create isolated repository copies for workers, shared artifact directories, initial state, and memory.md.
      */
     prepare: Effect.fnUntraced(function* (
       directory: string,
@@ -246,6 +280,8 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
         auditor: path.join(root, ".workspace/auto_auditor"),
         environmentSource: path.join(root, ".workspace/auto_env/source"),
         environmentTarget: path.join(root, ".workspace/auto_env/target"),
+        auditorBefore: path.join(root, ".workspace/auto_auditor_before"),
+        auditorTarget: path.join(root, ".workspace/auto_auditor_target"),
       }
       const paths = artifactPaths(root)
       for (const file of [...Object.values(workspaces), ...Object.values(paths)]) {
@@ -286,15 +322,15 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
       yield* Effect.forEach(
         Object.entries(workspaces),
         ([worker, worktree]) =>
-          Effect.gen(function* () {
-            yield* fs.ensureDir(path.dirname(worktree))
-            yield* checked(directory, ["clone", "--no-checkout", "--no-local", "--", repository, worktree])
-            yield* checked(worktree, [
-              "checkout",
-              "--detach",
-              worker === "auditor" || worker === "environmentSource" ? sourceAfter : target,
-            ])
-          }),
+          checkout(
+            directory,
+            worktree,
+            worker === "auditorBefore"
+              ? sourceBefore
+              : worker === "auditor" || worker === "environmentSource"
+                ? sourceAfter
+                : target,
+          ),
         { concurrency: 3 },
       )
       yield* Effect.forEach(new Set(Object.values(paths).map((file) => path.dirname(file))), fs.ensureDir, {
@@ -327,6 +363,33 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
       return { status: "prepared", ...state, paths, memory: path.join(root, "memory.md") } as const
     }),
 
+    submit: Effect.fnUntraced(function* (
+      directory: string,
+      stage: typeof AuditorEvidence.Stage.Type,
+      suite: typeof AuditorEvidence.Suite.Type,
+    ) {
+      const state = yield* load(directory)
+      if (stage === "target-before" && state.sourceValidation !== sourceStamp(state))
+        return yield* Effect.fail(new Error("Validate the current source suite before adapting it to the target"))
+      const issue = AuditorEvidence.checkSuite(suite)
+      if (issue) return yield* Effect.fail(new Error(issue))
+      const kind = stage === "source" ? "sourceSuite" : "targetSuite"
+      const folder = path.dirname(artifactPaths(state.root)[kind])
+      const file = path.join(folder, `suite-${randomUUID()}.json`)
+      yield* fs.writeWithDirs(
+        file,
+        JSON.stringify(
+          {
+            ...suite,
+            ...(stage === "target-before" ? { sourceStamp: sourceStamp(state) } : {}),
+          },
+          null,
+          2,
+        ),
+      )
+      return { kind, path: file, expected: suite.expected } as const
+    }),
+
     /**
      * Record worker progress and register artifact paths after checking their owner, directory, and contents.
      * Hash updated files, invalidate affected validation and target assembly, and append a memory log entry.
@@ -347,6 +410,18 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
         const content = yield* fs.readFile(file)
         if (!content.length && artifact.kind !== "environmentSource" && artifact.kind !== "environmentTarget")
           return yield* Effect.fail(new Error(`${artifact.kind} must not be empty`))
+        if (artifact.kind === "sourceSuite" || artifact.kind === "targetSuite") {
+          const suite = yield* AuditorEvidence.decodeSuite(utf8.decode(content))
+          const issue = AuditorEvidence.checkSuite(suite)
+          if (issue) return yield* Effect.fail(new Error(issue))
+          if (
+            artifact.kind === "targetSuite" &&
+            (state.sourceValidation !== sourceStamp(state) || suite.sourceStamp !== state.sourceValidation)
+          )
+            return yield* Effect.fail(
+              new Error("Target suite must be submitted against the currently accepted source suite"),
+            )
+        }
         artifacts[artifact.kind] = { path: file, digest: digest(content) }
       }
       const next = {
@@ -369,6 +444,13 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
         )
           ? undefined
           : state.sourceValidation,
+        targetBaseline: input.artifacts.some(
+          (artifact) =>
+            targetArtifacts.some((kind) => kind === artifact.kind) ||
+            sourceArtifacts.some((kind) => kind === artifact.kind),
+        )
+          ? undefined
+          : state.targetBaseline,
         applied: input.artifacts.length ? undefined : state.applied,
         finalPatch: input.artifacts.length ? undefined : state.finalPatch,
       }
@@ -460,48 +542,71 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
     /** Rebuild the target candidate and save artifact and checkout hashes for the subsequent validation check. */
     apply: Effect.fnUntraced(function* (directory: string) {
       const state = yield* load(directory)
-      const result = yield* assemble(state, "target")
-      const applied =
-        result.status === "applied"
-          ? { artifacts: targetStamp(state), candidate: digest(yield* capture(result.worktree, state.target)) }
-          : undefined
+      yield* verify(state, [...targetArtifacts, "backport"])
+      const worktree = state.workspaces.orchestrator
+      yield* ensureCommit(worktree, state.target)
+      yield* save(directory, { ...state, applied: undefined, finalPatch: undefined })
+      yield* checked(worktree, ["reset", "--hard", state.target])
+      yield* checked(worktree, ["clean", "-fdx"])
+      const environment = yield* applyArtifact(state, worktree, "environmentTarget")
+      if (environment) return environment
+      const backport = yield* applyArtifact(state, worktree, "backport")
+      if (backport) return backport
+      yield* materialize(state, worktree, "targetSuite")
+      const applied = { artifacts: targetStamp(state), candidate: digest(yield* capture(worktree, state.target)) }
+      const result = { status: "applied", worktree } as const
       yield* save(directory, { ...state, applied, finalPatch: undefined })
       yield* remember(state, `## Target patch assembly\n${JSON.stringify(result)}`)
       return result
     }),
 
-    /**
-     * Run AutoEnv's registered execution script and record its exit code and diagnostics.
-     * Source validation rebuilds AutoAuditor's idle copy with its environment and tests. Target validation requires
-     * current source validation and an unchanged assembled candidate, then exports only the implementation patch
-     * when checks pass and the artifacts and checkout remain unchanged.
-     */
-    validate: Effect.fnUntraced(function* (directory: string, phase: "source" | "target") {
+    validate: Effect.fnUntraced(function* (
+      directory: string,
+      phase: typeof AuditorEvidence.Stage.Type | "target",
+      authorize: (command: string) => Effect.Effect<void, Error> = () => Effect.void,
+    ) {
       const state = yield* load(directory)
-      yield* verifyArtifacts(state, phase)
-      const command = phase === "source" ? state.artifacts.sourceCommand : state.artifacts.targetCommand
-      if (!command) return yield* Effect.fail(new Error(`Missing ${phase} Docker command`))
-      if (phase === "target" && state.sourceValidation !== sourceStamp(state))
-        return yield* Effect.fail(
-          new Error("Validate the current test and environment patches against the source first"),
-        )
+      if (phase !== "source" && state.sourceValidation !== sourceStamp(state))
+        return yield* Effect.fail(new Error("Validate the current source suite, environment, and command first"))
+      yield* verify(state, sourceArtifacts)
       if (phase === "source") {
-        if (state.workers.auditor.status === "running")
-          return yield* Effect.fail(new Error("Wait for AutoAuditor to save its test patch and become idle"))
-        yield* save(directory, { ...state, sourceValidation: undefined, finalPatch: undefined })
-        const assembled = yield* assemble(state, "source")
-        if (assembled.status !== "applied") return { ...assembled, phase } as const
+        yield* save(directory, {
+          ...state,
+          sourceValidation: undefined,
+          targetBaseline: undefined,
+          finalPatch: undefined,
+        })
+        const before = yield* runCheck(directory, state, "source-before", authorize)
+        if (before.status !== "checked") return before
+        if (before.check.exitCode === null) return { status: "needs_review", checks: [before.check] } as const
+        const after = yield* runCheck(directory, state, "source-after", authorize)
+        if (after.status !== "checked") return after
+        const checks = [before.check, after.check]
+        if (!checks.every((check) => check.accepted)) return { status: "needs_review", checks } as const
+        yield* verify(state, sourceArtifacts)
+        yield* save(directory, { ...state, sourceValidation: sourceStamp(state), finalPatch: undefined })
+        return { status: "source_validated", checks } as const
       }
-      const worktree = phase === "source" ? state.workspaces.auditor : state.workspaces.orchestrator
-      const commit = phase === "source" ? state.sourceAfter : state.target
-      yield* ensureCommit(worktree, commit)
-      const patch = yield* capture(worktree, commit)
+      yield* verify(state, targetArtifacts)
+      if (phase === "target-before") {
+        yield* save(directory, { ...state, targetBaseline: undefined, finalPatch: undefined })
+        const result = yield* runCheck(directory, state, phase, authorize)
+        if (result.status !== "checked") return result
+        if (!result.check.accepted) return { status: "needs_review", checks: [result.check] } as const
+        yield* verify(state, [...sourceArtifacts, ...targetArtifacts])
+        yield* save(directory, { ...state, targetBaseline: baselineStamp(state), finalPatch: undefined })
+        return { status: "target_baseline_validated", checks: [result.check] } as const
+      }
+      if (state.targetBaseline !== baselineStamp(state))
+        return yield* Effect.fail(new Error("Verify that the current suite fails on the unpatched target first"))
+      const worktree = state.workspaces.orchestrator
+      yield* ensureCommit(worktree, state.target)
       if (
-        phase === "target" &&
-        (state.applied?.artifacts !== targetStamp(state) || state.applied.candidate !== digest(patch))
+        state.applied?.artifacts !== targetStamp(state) ||
+        state.applied.candidate !== digest(yield* capture(worktree, state.target))
       )
         return yield* Effect.fail(
-          new Error("Apply the current environment, backport, and test patches before target validation"),
+          new Error("Apply the current environment, backport, and tests before target validation"),
         )
       if (phase === "target") yield* save(directory, { ...state, finalPatch: undefined })
       const executed = yield* processes
@@ -532,10 +637,10 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
       const backport = implementation(state)
       if (!backport) return yield* Effect.fail(new Error("Missing backport patch"))
       const finalPatch = path.join(state.root, ".patches/orchestrator/backport.patch")
-      yield* fs.writeFile(finalPatch, yield* fs.readFile(backport.path))
+      yield* fs.writeFile(finalPatch, backport.content)
       yield* save(directory, { ...state, finalPatch })
       yield* remember(state, `## Validated backport\n${finalPatch}`)
-      return { status: "validated", finalPatch, checks: [check] } as const
+      return { status: "validated", finalPatch, checks } as const
     }),
   }
 }

@@ -11,6 +11,40 @@ import { testEffect } from "./lib/effect"
 
 const it = testEffect(LayerNode.compile(LayerNode.group([AppProcess.node, FSUtil.node])))
 
+const regression = (name: string, report: "json" | "junit") => `
+if (!(await Bun.file('environment.txt').exists())) process.exit(2)
+const passed = (await Bun.file('message.txt').text()).startsWith('the ')
+${
+  report === "json"
+    ? `await Bun.write(Bun.env.OPENCODE_AUDITOR_RESULT, JSON.stringify({
+  cases: [{ id: "Message/${name}", outcome: passed ? "passed" : "assertion_failure" }]
+}))`
+    : `await Bun.write(Bun.env.OPENCODE_AUDITOR_REPORT,
+  '<testsuites><testsuite><testcase classname="Message" name="${name}">' +
+  (passed ? '' : '<failure message="Expected correct spelling"/>') +
+  '</testcase></testsuite></testsuites>')`
+}
+process.exit(passed ? 0 : 1)
+`
+
+const targetBaseline = Effect.fnUntraced(function* (
+  workflow: ReturnType<typeof OrchestratorWorkflow.make>,
+  run: string,
+) {
+  const suite = yield* workflow.submit(run, "target-before", {
+    files: [{ path: "tests/target-regression.js", content: regression("olderSpelling", "junit") }],
+    expected: ["Message#olderSpelling"],
+    rationale: "Check the same corrected spelling using the older runner.",
+  })
+  yield* workflow.update(run, {
+    agent: "auditor",
+    status: "completed",
+    summary: "Published the target-adapted suite.",
+    artifacts: [suite],
+  })
+  return yield* workflow.validate(run, "target-before")
+})
+
 /** Publish a worker's complete Git diff, including new files, at its assigned shared artifact path. */
 const publish = Effect.fnUntraced(function* (worktree: string, destination: string, files: Record<string, string>) {
   const fs = yield* FSUtil.Service
@@ -65,10 +99,6 @@ const fixture = Effect.fnUntraced(function* () {
   yield* Effect.all(
     [
       publish(prepared.workspaces.patcher, prepared.paths.backport, { "message.txt": "the older message\n" }),
-      publish(prepared.workspaces.auditor, prepared.paths.tests, {
-        "regression.js":
-          "if (!(await Bun.file('message.txt').text()).startsWith('the ')) process.exit(1)\nif (!(await Bun.file('environment.txt').exists())) process.exit(2)\n",
-      }),
       publish(prepared.workspaces.environmentSource, prepared.paths.environmentSource, {
         "environment.txt": "source\n",
       }),
@@ -82,7 +112,7 @@ const fixture = Effect.fnUntraced(function* () {
   // Exercise the generated script contract with real local processes; unit tests need no Docker daemon.
   const command = `#!/bin/sh\nif [ "$1" = build ]; then exit 0; fi\nexec '${process.execPath.replaceAll("'", "'\\''")}' regression.js\n`
   yield* fs.writeFileString(prepared.paths.sourceCommand, command)
-  yield* fs.writeFileString(prepared.paths.targetCommand, command)
+  yield* fs.writeFileString(prepared.paths.targetCommand, command.replace("source-regression", "target-regression"))
   yield* workflow.update(run, {
     agent: "env-builder",
     status: "completed",
@@ -92,12 +122,17 @@ const fixture = Effect.fnUntraced(function* () {
       path: prepared.paths[kind],
     })),
   })
+  const suite = yield* workflow.submit(run, "source", {
+    files: [{ path: "tests/source-regression.js", content: regression("spelling", "json") }],
+    expected: ["Message/spelling"],
+    rationale: "Check that the generated message uses the corrected spelling.",
+  })
   yield* workflow.update(run, {
     agent: "auditor",
     status: "waiting",
     waitingFor: ["environmentSource", "sourceCommand"],
     summary: "Tests saved; waiting for source environment paths.",
-    artifacts: [{ kind: "tests", path: prepared.paths.tests }],
+    artifacts: [suite],
   })
   const probe = yield* workflow.probe(run, "missing")
   expect(probe).toMatchObject({ status: "conflict" })
@@ -107,7 +142,7 @@ const fixture = Effect.fnUntraced(function* () {
     summary: "Adapted spelling fix to older wording.",
     artifacts: [{ kind: "backport", path: prepared.paths.backport }],
   })
-  return { fs, workflow, repository, commits, run, prepared }
+  return { fs, workflow, repository, commits, run, prepared, suite }
 })
 
 // Cover source validation, correction of a conflicting backport, final export, and clean target retries.
@@ -137,10 +172,29 @@ it.live(
         sessionID: "auditor-session",
         waitingFor: ["environmentSource", "sourceCommand"],
       })
-      expect((yield* f.workflow.validate(f.run, "target").pipe(Effect.flip)).message).toContain("source first")
+      expect((yield* f.workflow.validate(f.run, "target").pipe(Effect.flip)).message).toContain("source suite")
       expect(yield* f.workflow.validate(f.run, "source")).toMatchObject({
         status: "source_validated",
-        checks: [{ phase: "source", exitCode: 0 }],
+        checks: [
+          {
+            phase: "source-before",
+            exitCode: 1,
+            cases: [{ id: "Message/spelling", outcome: "failed" }],
+            reportFormat: "json",
+            accepted: true,
+          },
+          {
+            phase: "source-after",
+            exitCode: 0,
+            cases: [{ id: "Message/spelling", outcome: "passed" }],
+            reportFormat: "json",
+            accepted: true,
+          },
+        ],
+      })
+      expect(yield* targetBaseline(f.workflow, f.run)).toMatchObject({
+        status: "target_baseline_validated",
+        checks: [{ phase: "target-before", exitCode: 1, accepted: true, reportFormat: "junit" }],
       })
 
       // First publish the unadapted source change so the workflow must identify the conflicting artifact.
@@ -181,7 +235,8 @@ it.live(
         artifacts: [{ kind: "environmentTarget", path: f.prepared.paths.environmentTarget }],
       })
       expect(yield* f.fs.exists(validated.finalPatch)).toBe(false)
-      expect((yield* f.workflow.validate(f.run, "target").pipe(Effect.flip)).message).toContain("Apply the current")
+      expect((yield* f.workflow.validate(f.run, "target").pipe(Effect.flip)).message).toContain("unpatched target")
+      expect(yield* f.workflow.validate(f.run, "target-before")).toMatchObject({ status: "target_baseline_validated" })
       expect(yield* f.workflow.apply(f.run)).toMatchObject({ status: "applied" })
       expect(yield* f.fs.exists(path.join(f.prepared.workspaces.orchestrator, "discarded.txt"))).toBe(false)
       expect(yield* f.workflow.validate(f.run, "target")).toMatchObject({ status: "validated" })
@@ -190,13 +245,13 @@ it.live(
       expect(memory).toContain("Generate regression tests")
       expect(memory).toContain("waiting for source environment")
       expect(memory).toContain("Corrected conflict")
-      expect(memory).toContain(f.prepared.paths.tests)
+      expect(memory).toContain(JSON.stringify(f.suite.path))
       expect(memory).toContain('"exitCode":0')
     }),
 )
 
 // Source dependencies, registered file contents, and the assembled checkout must match validation records.
-it.live("invalidates changed source dependencies and rejects unregistered artifacts and modified candidates", () =>
+it.live("invalidates changed source dependencies and rejects unregistered artifacts", () =>
   Effect.gen(function* () {
     const f = yield* fixture()
     const command = yield* f.fs.readFileString(f.prepared.paths.sourceCommand)
@@ -225,45 +280,13 @@ it.live("invalidates changed source dependencies and rejects unregistered artifa
     })
     expect(yield* f.workflow.validate(f.run, "source")).toMatchObject({
       status: "needs_review",
-      checks: [{ phase: "source", exitCode: 7 }],
+      checks: [
+        { phase: "source-before", exitCode: 7, accepted: false, missing: ["Message/spelling"] },
+        { phase: "source-after", exitCode: 7, accepted: false, missing: ["Message/spelling"] },
+      ],
     })
     expect((yield* f.workflow.status(f.run)).sourceValidation).toBeUndefined()
-    yield* f.fs.writeFileString(f.prepared.paths.sourceCommand, command)
-    yield* f.workflow.update(f.run, {
-      agent: "env-builder",
-      status: "completed",
-      summary: "Restored working source command.",
-      artifacts: [{ kind: "sourceCommand", path: f.prepared.paths.sourceCommand }],
-    })
-    expect(yield* f.workflow.validate(f.run, "source")).toMatchObject({ status: "source_validated" })
-    yield* f.workflow.apply(f.run)
-    yield* f.fs.writeFileString(
-      path.join(f.prepared.workspaces.orchestrator, "message.txt"),
-      "unexpected manual edit\n",
-    )
-    expect((yield* f.workflow.validate(f.run, "target").pipe(Effect.flip)).message).toContain("Apply the current")
-    yield* f.workflow.apply(f.run)
-    // Even a successful test command cannot validate a checkout that the command itself changed.
-    yield* f.fs.writeFileString(
-      f.prepared.paths.targetCommand,
-      `${command.replace("exec ", "")}printf 'changed' > message.txt\n`,
-    )
-    yield* f.workflow.update(f.run, {
-      agent: "env-builder",
-      status: "completed",
-      summary: "Command modifies candidate after running tests.",
-      artifacts: [{ kind: "targetCommand", path: f.prepared.paths.targetCommand }],
-    })
-    yield* f.workflow.apply(f.run)
-    expect(yield* f.workflow.validate(f.run, "target")).toMatchObject({ status: "checkout_changed" })
-    expect((yield* f.workflow.status(f.run)).finalPatch).toBeUndefined()
-    yield* f.workflow.update(f.run, {
-      agent: "auditor",
-      status: "completed",
-      summary: "Republished test cases.",
-      artifacts: [{ kind: "tests", path: f.prepared.paths.tests }],
-    })
-    expect((yield* f.workflow.validate(f.run, "target").pipe(Effect.flip)).message).toContain("source first")
+    expect((yield* f.workflow.validate(f.run, "target").pipe(Effect.flip)).message).toContain("source suite")
     // Artifact ownership and publication directories are checked when outputs are registered.
     expect(
       (yield* f.workflow
@@ -271,7 +294,7 @@ it.live("invalidates changed source dependencies and rejects unregistered artifa
           agent: "patcher",
           status: "completed",
           summary: "Wrong artifact owner.",
-          artifacts: [{ kind: "tests", path: f.prepared.paths.tests }],
+          artifacts: [f.suite],
         })
         .pipe(Effect.flip)).message,
     ).toContain("does not own")
@@ -285,6 +308,41 @@ it.live("invalidates changed source dependencies and rejects unregistered artifa
         })
         .pipe(Effect.flip)).message,
     ).toContain("must be published")
+  }),
+)
+
+it.live("rejects target changes made before or during validation", () =>
+  Effect.gen(function* () {
+    const f = yield* fixture()
+    expect(yield* f.workflow.validate(f.run, "source")).toMatchObject({ status: "source_validated" })
+    const targetCommand = yield* f.fs.readFileString(f.prepared.paths.targetCommand)
+    yield* f.fs.writeFileString(
+      f.prepared.paths.targetCommand,
+      `${targetCommand.replace("exec ", "")}
+result=$?
+if [ "$result" -eq 0 ]; then printf 'changed' > message.txt; fi
+exit "$result"
+`,
+    )
+    yield* f.workflow.update(f.run, {
+      agent: "env-builder",
+      status: "completed",
+      summary: "Command modifies candidate after running tests.",
+      artifacts: [{ kind: "targetCommand", path: f.prepared.paths.targetCommand }],
+    })
+    expect(yield* targetBaseline(f.workflow, f.run)).toMatchObject({ status: "target_baseline_validated" })
+    yield* f.workflow.apply(f.run)
+    yield* f.fs.writeFileString(
+      path.join(f.prepared.workspaces.orchestrator, "message.txt"),
+      "unexpected manual edit\n",
+    )
+    expect((yield* f.workflow.validate(f.run, "target").pipe(Effect.flip)).message).toContain("Apply the current")
+    yield* f.workflow.apply(f.run)
+    expect(yield* f.workflow.validate(f.run, "target")).toMatchObject({
+      status: "needs_review",
+      checks: [{ accepted: false, diagnostics: expect.stringContaining("modified the tracked candidate") }],
+    })
+    expect((yield* f.workflow.status(f.run)).finalPatch).toBeUndefined()
   }),
 )
 
