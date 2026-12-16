@@ -1,0 +1,18 @@
+{
+  "uaa": {
+    "url": "https://github.com/cloudfoundry/uaa.git",
+    "verify": "agent"
+  },
+  "tomcat": {
+    "url": "https://github.com/apache/tomcat.git",
+    "verify": "agent"
+  },
+  "quarkus": {
+    "url": "https://github.com/quarkusio/quarkus.git",
+    "verify": "agent"
+  },
+  "xwiki-platform": {
+    "url": "https://github.com/xwiki/xwiki-platform.git",
+    "verify": "agent"
+  }
+}

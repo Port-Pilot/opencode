@@ -368,6 +368,7 @@ describe("SubagentTool", () => {
               "backport_prepare",
               "backport_update",
               "backport_status",
+              "backport_probe",
               "backport_apply",
               "backport_validate",
               "auto_auditor_submit",

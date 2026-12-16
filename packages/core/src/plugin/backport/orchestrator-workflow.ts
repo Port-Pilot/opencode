@@ -53,6 +53,7 @@ export const State = Schema.Struct({
   sourceAfter: Schema.String,
   target: Schema.String,
   originalPatch: Schema.String,
+  originalDigest: Schema.String,
   sourceMessage: Schema.String,
   files: Schema.Array(Schema.String),
   workspaces: Schema.Struct({
@@ -76,6 +77,25 @@ export const State = Schema.Struct({
     sourceCommand: Schema.optionalKey(Artifact),
     targetCommand: Schema.optionalKey(Artifact),
   }),
+  probe: Schema.optionalKey(
+    Schema.Struct({
+      status: Schema.Literals([
+        "environment_conflict",
+        "conflict",
+        "build_failed",
+        "tests_failed",
+        "checkout_changed",
+        "needs_tests",
+        "direct",
+      ]),
+      diagnostics: Schema.String,
+      environment: Schema.String,
+      command: Schema.String,
+      coverage: Schema.Literals(["relevant", "missing"]),
+      build: Schema.optionalKey(Schema.Struct({ exitCode: Schema.NullOr(Schema.Number), diagnostics: Schema.String })),
+      tests: Schema.optionalKey(Schema.Struct({ exitCode: Schema.NullOr(Schema.Number), diagnostics: Schema.String })),
+    }),
+  ),
   // This hash ties successful source checks to the registered source environment, tests, and command.
   sourceValidation: Schema.optionalKey(Schema.String),
   targetBaseline: Schema.optionalKey(Schema.String),
@@ -165,161 +185,67 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
     )
   /** Identify the complete registered artifact set that must match the assembled target candidate. */
   const targetStamp = (state: typeof State.Type) => digest(JSON.stringify(state.artifacts))
-  const registered = Effect.fnUntraced(function* (state: typeof State.Type, kind: typeof ArtifactKind.Type) {
-    const artifact = state.artifacts[kind]
-    if (!artifact) return yield* Effect.fail(new Error(`Missing artifact: ${kind}`))
-    const content = yield* fs.readFile(artifact.path)
-    if (digest(content) !== artifact.digest)
-      return yield* Effect.fail(new Error(`${kind} changed; register its updated location before continuing`))
-    return { ...artifact, content }
-  })
-  const verify = (state: typeof State.Type, kinds: readonly (typeof ArtifactKind.Type)[]) =>
-    Effect.forEach(kinds, (kind) => registered(state, kind), { discard: true })
-  const sourceArtifacts = ["environmentSource", "sourceSuite", "sourceCommand"] as const
-  const targetArtifacts = ["environmentTarget", "targetSuite", "targetCommand"] as const
-  const applyArtifact = Effect.fnUntraced(function* (
-    state: typeof State.Type,
-    worktree: string,
-    kind: "environmentSource" | "environmentTarget" | "backport",
-  ) {
-    const artifact = yield* registered(state, kind)
-    if (!artifact.content.length) return
-    const result = yield* git(worktree, ["apply", "--index", "-"], artifact.content)
-    if (result.exitCode !== 0)
-      return { status: "needs_patch", worktree, artifact: kind, diagnostics: result.stderr.toString("utf8") } as const
-  })
-  const materialize = Effect.fnUntraced(function* (
-    state: typeof State.Type,
-    worktree: string,
-    kind: "sourceSuite" | "targetSuite",
-  ) {
-    const artifact = yield* registered(state, kind)
-    const parsed = yield* AuditorEvidence.decodeSuite(utf8.decode(artifact.content))
-    if (kind === "targetSuite" && parsed.sourceStamp !== sourceStamp(state))
-      return yield* Effect.fail(new Error("Adapt and submit the target suite from the currently accepted source suite"))
-    const index = (yield* checked(worktree, ["ls-files", "-z"])).toString("utf8").toLowerCase().split("\0")
-    yield* AuditorEvidence.writeSuite(fs, worktree, parsed, index)
-    yield* checked(worktree, ["add", "-f", "--", ...parsed.files.map((file) => file.path)])
-    return parsed
+  const implementation = (state: typeof State.Type) =>
+    (state.probe?.status === "direct" || (state.probe?.status === "needs_tests" && state.artifacts.tests)) &&
+    !state.artifacts.backport
+      ? { path: state.originalPatch, digest: state.originalDigest }
+      : state.artifacts.backport
+  /** Reject artifacts modified since registration; source checks cover only the source environment, tests, and command. */
+  const verifyArtifacts = Effect.fnUntraced(function* (state: typeof State.Type, phase: "source" | "target") {
+    if (phase === "target" && digest(yield* fs.readFile(state.originalPatch)) !== state.originalDigest)
+      return yield* Effect.fail(new Error("Original patch changed since preparation"))
+    for (const [kind, artifact] of Object.entries(state.artifacts)) {
+      if (phase === "source" && !["environmentSource", "tests", "sourceCommand"].includes(kind)) continue
+      if (digest(yield* fs.readFile(artifact.path)) !== artifact.digest)
+        return yield* Effect.fail(new Error(`${kind} changed; register its updated patch location before continuing`))
+    }
   })
   /** Require the repository copy to remain at its assigned base commit before applying patches or running checks. */
   const ensureCommit = Effect.fnUntraced(function* (worktree: string, commit: string) {
     const head = (yield* checked(worktree, ["rev-parse", "HEAD"])).toString("utf8").trim()
     if (head !== commit) return yield* Effect.fail(new Error("The checkout is no longer at its assigned commit"))
   })
-  const checkout = Effect.fnUntraced(function* (directory: string, worktree: string, commit: string) {
-    yield* fs.ensureDir(path.dirname(worktree))
-    yield* checked(directory, [
-      "clone",
-      "--no-checkout",
-      "--no-local",
-      "--",
-      path.join(directory, "repository"),
-      worktree,
-    ])
-    yield* checked(worktree, ["checkout", "--detach", commit])
-  })
-
-  const readReport = Effect.fnUntraced(function* (worktree: string, name: string) {
-    const file = path.join(worktree, name)
-    const info = yield* fs.stat(file).pipe(
-      Effect.catchIf(
-        (error) => error.reason._tag === "NotFound",
-        () => Effect.undefined,
-      ),
+  /**
+   * Reset and clean the disposable source or target copy, then apply its registered patches in dependency order.
+   * Return the failing artifact and Git diagnostics when a patch conflicts.
+   */
+  const assemble = Effect.fnUntraced(function* (state: typeof State.Type, phase: "source" | "target") {
+    const worktree = phase === "source" ? state.workspaces.auditor : state.workspaces.orchestrator
+    const commit = phase === "source" ? state.sourceAfter : state.target
+    const kinds =
+      phase === "source"
+        ? (["environmentSource", "tests"] as const)
+        : (["environmentTarget", "backport", "tests"] as const)
+    const patches = kinds.flatMap((kind) => {
+      const artifact = kind === "backport" ? implementation(state) : state.artifacts[kind]
+      return artifact ? [{ kind, ...artifact }] : []
+    })
+    const required = kinds.filter(
+      (kind) => kind !== "tests" || state.probe?.status !== "direct" || state.artifacts.tests,
     )
-    if (!info) return { found: false } as const
-    if (info.type !== "File" || info.size > 2_000_000 || (yield* fs.realPath(file)) !== file)
-      return { found: true, text: undefined } as const
-    return { found: true, text: yield* fs.readFileString(file) } as const
-  })
-
-  const runCheck = Effect.fnUntraced(function* (
-    directory: string,
-    state: typeof State.Type,
-    phase: typeof AuditorEvidence.Version.Type,
-    authorize: (command: string) => Effect.Effect<void, Error>,
-  ) {
-    const source = phase === "source-before" || phase === "source-after"
-    const commit = phase === "source-before" ? state.sourceBefore : source ? state.sourceAfter : state.target
-    const suiteKind = source ? "sourceSuite" : "targetSuite"
-    const command = yield* registered(state, source ? "sourceCommand" : "targetCommand")
-    const shell = process.platform === "win32" ? (gitbash() ?? "sh") : "sh"
-    yield* authorize(`${shell} ${command.path}`)
-
-    // Every attempt gets a new checkout and fresh report path. Even a script left running by Docker
-    // after a host timeout cannot write into a later attempt's checkout or report.
-    const attempt = path.join(directory, "validation", `${phase}-${randomUUID()}`)
-    const worktree = path.join(attempt, "checkout")
-    yield* checkout(directory, worktree, commit)
-    const environment = yield* applyArtifact(state, worktree, source ? "environmentSource" : "environmentTarget")
-    if (environment) return environment
-    if (phase === "target") {
-      const conflict = yield* applyArtifact(state, worktree, "backport")
-      if (conflict) return conflict
-    }
-    const preSuite = (yield* checked(worktree, ["write-tree"])).toString("utf8").trim()
-    const suite = yield* materialize(state, worktree, suiteKind)
-    yield* fs.writeFile(
-      path.join(attempt, "tests.patch"),
-      yield* checked(worktree, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", preSuite, "--"]),
-    )
-    const candidate = yield* capture(worktree, commit)
-    if (phase === "target" && state.applied?.candidate !== digest(candidate))
-      return yield* Effect.fail(new Error("The fresh validation checkout does not match the assembled target"))
-    const reportID = randomUUID()
-    const jsonReport = `opencode-results-${reportID}.json`
-    const junitReport = `opencode-junit-${reportID}.xml`
-    const script = path.join(attempt, "docker_command.sh")
-    yield* fs.writeFile(script, command.content)
-    const args = [script.replaceAll("\\", "/")]
-    const execution = yield* processes
-      .run(
-        ChildProcess.make(shell, args, {
-          cwd: worktree,
-          stdin: "ignore",
-          env: { OPENCODE_AUDITOR_RESULT: jsonReport, OPENCODE_AUDITOR_REPORT: junitReport },
-          extendEnv: true,
-        }),
-        { timeout: "10 minutes", maxOutputBytes: 64_000, maxErrorBytes: 64_000 },
+    if (patches.length !== required.length)
+      return yield* Effect.fail(
+        new Error(
+          `Missing patches: ${required.filter((kind) => !patches.some((patch) => patch.kind === kind)).join(", ")}`,
+        ),
       )
-      .pipe(Effect.result)
-    const canonicalWorktree = yield* fs.realPath(worktree)
-    const json = yield* readReport(canonicalWorktree, jsonReport)
-    // A malformed preferred report is a failure, even if the runner also wrote a JUnit file.
-    const report = json.found ? json : yield* readReport(canonicalWorktree, junitReport)
-    const reportFormat = report.found ? (json.found ? "json" : "junit") : undefined
-    const cases =
-      report.text === undefined
-        ? undefined
-        : (json.found ? AuditorEvidence.readJSON : AuditorEvidence.readJUnit)(report.text)
-    if (report.text !== undefined)
-      yield* fs.writeFileString(path.join(attempt, json.found ? "results.json" : "junit.xml"), report.text)
-    const exitCode = execution._tag === "Success" ? execution.success.exitCode : null
-    const output =
-      execution._tag === "Success"
-        ? [execution.success.stdout.toString("utf8"), execution.success.stderr.toString("utf8")].join("\n")
-        : execution.failure.message
-    const unchanged =
-      execution._tag === "Success" &&
-      (yield* checked(worktree, ["rev-parse", "HEAD"])).toString("utf8").trim() === commit &&
-      (yield* capture(worktree, commit)).equals(candidate)
-    const evidence = path.join(attempt, "check.json")
-    const decision = AuditorEvidence.accepted(phase, exitCode, suite.expected, cases ?? [])
-    const check: typeof AuditorEvidence.Check.Type = {
-      phase,
-      command: [shell, ...args],
-      exitCode,
-      diagnostics: [
-        output,
-        ...(!cases ? ["Missing or invalid test evidence: expected case-results JSON or JUnit XML"] : []),
-        ...(!unchanged && execution._tag === "Success" ? ["Validation modified the tracked candidate"] : []),
-      ].join("\n"),
-      cases: cases ?? [],
-      missing: decision.missing,
-      accepted: decision.accepted && unchanged,
-      evidence,
-      ...(reportFormat === undefined ? {} : { reportFormat }),
+    yield* verifyArtifacts(state, phase)
+    if (phase === "target" && state.probe?.status === "needs_tests" && !state.artifacts.tests)
+      return yield* Effect.fail(new Error("Relevant regression tests are required before assembling the target"))
+    yield* ensureCommit(worktree, commit)
+    // Rebuild these disposable copies so retries never retain a previous candidate.
+    yield* checked(worktree, ["reset", "--hard", commit])
+    yield* checked(worktree, ["clean", "-fdx"])
+    for (const patch of patches) {
+      if (!(yield* fs.readFile(patch.path)).length) continue
+      const result = yield* git(worktree, ["apply", "--index", "--", patch.path])
+      if (result.exitCode !== 0)
+        return {
+          status: "needs_patch",
+          worktree,
+          artifact: patch.kind,
+          diagnostics: result.stderr.toString("utf8"),
+        } as const
     }
     yield* fs.writeJson(evidence, {
       ...check,
@@ -418,6 +344,7 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
         sourceAfter,
         target,
         originalPatch,
+        originalDigest: digest(patch),
         sourceMessage: source.toString("utf8").trim().slice(0, 8_000),
         files: files.toString("utf8").split("\0").filter(Boolean),
         workspaces,
@@ -478,6 +405,8 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
         const expected = yield* fs.realPath(path.dirname(paths[artifact.kind]))
         if (path.dirname(file) !== expected)
           return yield* Effect.fail(new Error(`${artifact.kind} must be published in ${expected}`))
+        if (artifact.kind === "backport" && !state.probe)
+          return yield* Effect.fail(new Error("Probe the original patch before registering an adapted backport"))
         const content = yield* fs.readFile(file)
         if (!content.length && artifact.kind !== "environmentSource" && artifact.kind !== "environmentTarget")
           return yield* Effect.fail(new Error(`${artifact.kind} must not be empty`))
@@ -507,7 +436,12 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
             sessionID: input.sessionID ?? state.workers[input.agent].sessionID,
           },
         },
-        sourceValidation: input.artifacts.some((artifact) => sourceArtifacts.some((kind) => kind === artifact.kind))
+        probe: input.artifacts.some((artifact) => ["environmentTarget", "targetCommand"].includes(artifact.kind))
+          ? undefined
+          : state.probe,
+        sourceValidation: input.artifacts.some((artifact) =>
+          ["environmentSource", "tests", "sourceCommand"].includes(artifact.kind),
+        )
           ? undefined
           : state.sourceValidation,
         targetBaseline: input.artifacts.some(
@@ -526,6 +460,83 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
         `## ${input.agent}: ${input.status}\n${input.summary}\nSession: ${next.workers[input.agent].sessionID ?? "unassigned"}\nWaiting for: ${next.workers[input.agent].waitingFor.join(", ")}\nArtifacts: ${JSON.stringify(input.artifacts)}`,
       )
       return next
+    }),
+
+    /** Try the unmodified source patch against a clean target copy before requesting adaptation. */
+    probe: Effect.fnUntraced(function* (directory: string, coverage: "relevant" | "missing") {
+      const state = yield* load(directory)
+      if (state.artifacts.backport)
+        return yield* Effect.fail(new Error("Probe the original patch before registering an adapted backport"))
+      const environment = state.artifacts.environmentTarget
+      const command = state.artifacts.targetCommand
+      if (!environment || !command)
+        return yield* Effect.fail(new Error("Prepare the target environment and command first"))
+      yield* verifyArtifacts(state, "target")
+      yield* ensureCommit(state.workspaces.orchestrator, state.target)
+      yield* checked(state.workspaces.orchestrator, ["reset", "--hard", state.target])
+      yield* checked(state.workspaces.orchestrator, ["clean", "-fdx"])
+      const run = Effect.fnUntraced(function* (args: string[]) {
+        const result = yield* processes
+          .run(
+            ChildProcess.make("sh", [command.path, ...args], { cwd: state.workspaces.orchestrator, stdin: "ignore" }),
+            {
+              timeout: "10 minutes",
+              maxOutputBytes: 16_000,
+              maxErrorBytes: 16_000,
+            },
+          )
+          .pipe(Effect.result)
+        return result._tag === "Success"
+          ? {
+              exitCode: result.success.exitCode,
+              diagnostics: [result.success.stdout.toString("utf8"), result.success.stderr.toString("utf8")].join("\n"),
+            }
+          : { exitCode: null, diagnostics: result.failure.message }
+      })
+      const environmentResult = (yield* fs.readFile(environment.path)).length
+        ? yield* git(state.workspaces.orchestrator, ["apply", "--index", "--", environment.path])
+        : undefined
+      const originalResult =
+        !environmentResult || environmentResult.exitCode === 0
+          ? yield* git(state.workspaces.orchestrator, ["apply", "--index", "--", state.originalPatch])
+          : undefined
+      const environmentConflict = environmentResult && environmentResult.exitCode !== 0 ? environmentResult : undefined
+      const conflict = environmentConflict ?? (originalResult?.exitCode !== 0 ? originalResult : undefined)
+      const candidate = conflict ? undefined : yield* capture(state.workspaces.orchestrator, state.target)
+      const build = conflict ? undefined : yield* run(["build"])
+      const tests = !conflict && build?.exitCode === 0 && coverage === "relevant" ? yield* run([]) : undefined
+      const changed =
+        candidate && build?.exitCode === 0 && (!tests || tests.exitCode === 0)
+          ? !(yield* capture(state.workspaces.orchestrator, state.target)).equals(candidate)
+          : false
+      const status: NonNullable<typeof State.Type.probe>["status"] = environmentConflict
+        ? "environment_conflict"
+        : conflict
+          ? "conflict"
+          : build?.exitCode !== 0
+            ? "build_failed"
+            : changed
+              ? "checkout_changed"
+              : coverage === "missing"
+                ? "needs_tests"
+                : tests?.exitCode !== 0
+                  ? "tests_failed"
+                  : "direct"
+      const diagnostics = changed
+        ? "Build or test command modified the candidate checkout"
+        : (conflict?.stderr.toString("utf8") ?? build?.diagnostics ?? "")
+      const probe = {
+        status,
+        diagnostics: tests?.exitCode !== 0 ? (tests?.diagnostics ?? diagnostics) : diagnostics,
+        environment: environment.digest,
+        command: command.digest,
+        coverage,
+        build,
+        tests,
+      } as const
+      yield* save(directory, { ...state, probe, applied: undefined, finalPatch: undefined })
+      yield* remember(state, `## Direct patch probe\n${JSON.stringify(probe)}`)
+      return { status, build, tests, diagnostics: probe.diagnostics }
     }),
 
     /** Rebuild the target candidate and save artifact and checkout hashes for the subsequent validation check. */
@@ -597,13 +608,34 @@ export function make(processes: AppProcess.Interface, fs: FSUtil.Interface) {
         return yield* Effect.fail(
           new Error("Apply the current environment, backport, and tests before target validation"),
         )
-      yield* save(directory, { ...state, finalPatch: undefined })
-      const result = yield* runCheck(directory, state, phase, authorize)
-      if (result.status !== "checked") return result
-      const checks = [result.check]
-      if (!result.check.accepted) return { status: "needs_review", checks } as const
-      yield* verify(state, [...sourceArtifacts, ...targetArtifacts])
-      const backport = yield* registered(state, "backport")
+      if (phase === "target") yield* save(directory, { ...state, finalPatch: undefined })
+      const executed = yield* processes
+        .run(ChildProcess.make("sh", [command.path], { cwd: worktree, stdin: "ignore" }), {
+          timeout: "10 minutes",
+          maxOutputBytes: 16_000,
+          maxErrorBytes: 16_000,
+        })
+        .pipe(Effect.result)
+      const check = {
+        phase,
+        command: ["sh", command.path],
+        exitCode: executed._tag === "Success" ? executed.success.exitCode : null,
+        diagnostics:
+          executed._tag === "Success"
+            ? [executed.success.stdout.toString("utf8"), executed.success.stderr.toString("utf8")].join("\n")
+            : executed.failure.message,
+      }
+      yield* remember(state, `## ${phase} validation\n${JSON.stringify(check)}`)
+      if (check.exitCode !== 0) return { status: "needs_review", checks: [check] } as const
+      yield* verifyArtifacts(state, phase)
+      if (!(yield* capture(worktree, commit)).equals(patch))
+        return { status: "checkout_changed", checks: [check] } as const
+      if (phase === "source") {
+        yield* save(directory, { ...state, sourceValidation: sourceStamp(state), finalPatch: undefined })
+        return { status: "source_validated", checks: [check] } as const
+      }
+      const backport = implementation(state)
+      if (!backport) return yield* Effect.fail(new Error("Missing backport patch"))
       const finalPatch = path.join(state.root, ".patches/orchestrator/backport.patch")
       yield* fs.writeFile(finalPatch, backport.content)
       yield* save(directory, { ...state, finalPatch })
