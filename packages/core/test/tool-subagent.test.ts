@@ -368,11 +368,9 @@ describe("SubagentTool", () => {
               "backport_prepare",
               "backport_update",
               "backport_status",
-              "backport_probe",
               "backport_apply",
               "backport_validate",
               "auto_auditor_submit",
-              "auto_auditor_validate",
             ]),
           )
           const original = yield* agents.get(Agent.defaultID)
@@ -387,7 +385,7 @@ describe("SubagentTool", () => {
                 type: "tool-call",
                 id: "call-backport-denied",
                 name: "backport_prepare",
-                input: { sourceAfter: "1234567", target: "7654321" },
+                input: { sourceAfter: "1234567", target: "7654321", image: { name: "fixture:test" }, build: ["true"] },
               },
             }),
           ).toMatchObject({
@@ -401,8 +399,16 @@ describe("SubagentTool", () => {
               call: {
                 type: "tool-call",
                 id: "call-auditor-denied",
-                name: "auto_auditor_validate",
-                input: { runID: "00000000-0000-0000-0000-000000000000", stage: "source" },
+                name: "auto_auditor_submit",
+                input: {
+                  runID: "00000000-0000-0000-0000-000000000000",
+                  suite: {
+                    files: [{ path: "test/example.test.js", content: "" }],
+                    expected: ["example"],
+                    rationale: "Check the fixture.",
+                    command: ["true"],
+                  },
+                },
               },
             }),
           ).toMatchObject({
@@ -428,7 +434,8 @@ describe("SubagentTool", () => {
           expect((yield* sessions.list({ parentID: build.id })).data).toHaveLength(0)
 
           // Each specialist receives its own child session and Build permissions apart from delegation restrictions.
-          const children = yield* Effect.forEach(["auditor", "patcher", "env-builder"], (target) =>
+          expect(yield* agents.get(Agent.ID.make("env-builder"))).toBeUndefined()
+          const children = yield* Effect.forEach(["auditor", "patcher"], (target) =>
             Effect.gen(function* () {
               const agent = yield* agents.resolve(target)
               expect(agent).toMatchObject({ mode: "subagent", hidden: true })

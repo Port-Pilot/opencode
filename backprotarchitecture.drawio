@@ -1,4 +1,27 @@
 <mxfile host="65bd71144e" compressed="false">
+    <diagram id="supplied-image" name="Current: supplied-image workflow">
+        <mxGraphModel page="1" pageWidth="1200" pageHeight="1000" grid="1" gridSize="10">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="input" value="Prompt: repository, source fix, target base, Docker image name and optional image ID. Use the supplied build command or derive it from target build metadata." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;" vertex="1" parent="1"><mxGeometry x="90" y="40" width="820" height="65" as="geometry"/></mxCell>
+                <mxCell id="prepare" value="Orchestrator: backport_prepare resolves commits and creates a session-owned bare clone and target copies. Saves state.json, memory.md and the original diff. AutoEnv is disabled." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;" vertex="1" parent="1"><mxGeometry x="90" y="145" width="820" height="65" as="geometry"/></mxCell>
+                <mxCell id="apply" value="backport_apply tries the original patch. On conflict or implementation failure, AutoPatcher publishes a replacement diff; backport_update registers it before retry." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;" vertex="1" parent="1"><mxGeometry x="90" y="250" width="820" height="65" as="geometry"/></mxCell>
+                <mxCell id="build" value="backport_validate (buildOnly) pulls a missing image with shell authorization, verifies the expected image ID, builds in a disposable patched target, and records status and diagnostics." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;" vertex="1" parent="1"><mxGeometry x="90" y="355" width="820" height="65" as="geometry"/></mxCell>
+                <mxCell id="suite" value="Assigned AutoAuditor uses auto_auditor_submit to save new patched-target tests, argv and expected report IDs. Only the assigned child may submit. No generated tests execute on unpatched revisions." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;" vertex="1" parent="1"><mxGeometry x="90" y="460" width="820" height="65" as="geometry"/></mxCell>
+                <mxCell id="validate" value="backport_validate builds and tests a fresh patched checkout with the same pinned image and shell authorization. Save check.json, tests.patch and JSON or JUnit. Retry with the responsible worker; export backport.patch only when expected tests pass." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;" vertex="1" parent="1"><mxGeometry x="90" y="565" width="820" height="75" as="geometry"/></mxCell>
+                <mxCell id="saved" value="Outputs: .patches/orchestrator, .patches/auto_auditor/target, validation, state.json and memory.md. The batch runner removes repository copies; its transcripts are separate. Published benchmark evaluation is also separate." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;" vertex="1" parent="1"><mxGeometry x="90" y="680" width="820" height="65" as="geometry"/></mxCell>
+                <mxCell id="code" value="Implementation: packages/core/src/plugin/backport and packages/core/src/tool/plugin/backport. Start the 30 supplied-image prompts from commands-2.md (also read by run_backports.py). The following pages are historical." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;" vertex="1" parent="1"><mxGeometry x="90" y="785" width="820" height="65" as="geometry"/></mxCell>
+                <mxCell id="e1" edge="1" parent="1" source="input" target="prepare"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="e2" edge="1" parent="1" source="prepare" target="apply"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="e3" edge="1" parent="1" source="apply" target="build"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="e4" edge="1" parent="1" source="build" target="suite"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="e5" edge="1" parent="1" source="suite" target="validate"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="e6" edge="1" parent="1" source="validate" target="saved"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="e7" edge="1" parent="1" source="saved" target="code"><mxGeometry relative="1" as="geometry"/></mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
     <diagram id="agents-tools" name="1. Agents and tools">
         <mxGraphModel dx="2171" dy="1333" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1360" background="#ffffff" math="0" shadow="0">
             <root>
@@ -527,10 +550,7 @@
             </root>
         </mxGraphModel>
     </diagram>
-</mxfile>
-<?xml version='1.0' encoding='utf-8'?>
-<mxfile host="app.diagrams.net" type="device" compressed="false">
-  <diagram id="agents-tools" name="1. Agents and tools">
+  <diagram id="merged-agents-tools" name="Archive: agents and tools (merge)">
     <mxGraphModel dx="1600" dy="1360" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1360" math="0" shadow="0" background="#ffffff">
       <root>
         <mxCell id="0" />
@@ -615,7 +635,7 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="execution-flow" name="2. Execution and retry flow">
+  <diagram id="merged-execution-flow" name="Archive: execution and retry flow (merge)">
     <mxGraphModel dx="1600" dy="2040" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="2040" math="0" shadow="0" background="#ffffff">
       <root>
         <mxCell id="0" />
@@ -727,7 +747,7 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="workspaces-artifacts" name="3. Workspaces, artifacts and state">
+  <diagram id="merged-workspaces-artifacts" name="Archive: workspaces and artifacts (merge)">
     <mxGraphModel dx="1600" dy="1550" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1550" math="0" shadow="0" background="#ffffff">
       <root>
         <mxCell id="0" />
@@ -909,7 +929,7 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="code-maintenance" name="4. Code map and maintenance">
+  <diagram id="merged-code-maintenance" name="Archive: code map (merge)">
     <mxGraphModel dx="1600" dy="1520" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1520" math="0" shadow="0" background="#ffffff">
       <root>
         <mxCell id="0" />

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the prompts in commands.md in fresh standalone Orchestrator sessions."""
+"""Run the supplied-image backport prompts in fresh standalone sessions."""
 
 import argparse
 import os
@@ -22,7 +22,7 @@ def main():
     model = "openai/gpt-5.6-luna" if args.model == "5.6-luna" else args.model
 
     root = Path(__file__).resolve().parent
-    prompts_file = root / "commands.md"
+    prompts_file = root / "commands-2.md"
     entries = re.findall(
         r"^## ([\w.-]+)\n\n```text\n(.*?)\n```$",
         prompts_file.read_text(encoding="utf-8"),

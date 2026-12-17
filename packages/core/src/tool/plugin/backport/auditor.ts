@@ -8,14 +8,11 @@ import { AppProcess } from "@opencode/util/process"
 import { Effect, Schema } from "effect"
 import { Permission } from "../../../permission.js"
 import { AuditorAgent } from "../../../plugin/backport/auditor.js"
-import { AuditorEvidence } from "../../../plugin/backport/auditor-evidence.js"
 import { OrchestratorAgent } from "../../../plugin/backport/orchestrator.js"
 import { OrchestratorWorkflow } from "../../../plugin/backport/orchestrator-workflow.js"
 import { Session } from "../../../session.js"
-import { OrchestratorTools } from "./orchestrator.js"
 
 const submit = "auto_auditor_submit"
-export const name = "auto_auditor_validate"
 
 export const Plugin = {
   id: "opencode.tool.auditor",
@@ -41,7 +38,7 @@ export const Plugin = {
     })
     const assigned = Effect.fnUntraced(function* (run: string, sessionID: string) {
       const state = yield* workflow.status(run)
-      if (state.workers.auditor.sessionID !== sessionID)
+      if (state.auditorSession !== sessionID)
         return yield* new ToolFailure({ message: "Orchestrator must record this AutoAuditor session for the run" })
     })
     const failed = (error: Error) => new ToolFailure({ message: error.message, error })
@@ -52,14 +49,12 @@ export const Plugin = {
           name: submit,
           options: { codemode: false, permission: "backport" },
           description:
-            "Save a candidate regression suite as a manifest of new test/fixture files, expected runner case IDs, and rationale. JSON uses the adapter's IDs; JUnit uses classname#name or name alone. Give Orchestrator the returned kind and path for registration. Use stage source or target-before.",
+            "Save new patched-target test files, their focused command argv, expected report IDs, and rationale. The suite is registered to the applied candidate automatically.",
           input: Schema.Struct({
             runID: OrchestratorWorkflow.RunID,
-            stage: AuditorEvidence.Stage,
-            suite: AuditorEvidence.Suite,
+            suite: OrchestratorWorkflow.Suite,
           }),
           output: Schema.Struct({
-            kind: Schema.Literals(["sourceSuite", "targetSuite"]),
             path: Schema.String,
             expected: Schema.Array(Schema.String),
           }),
@@ -67,29 +62,7 @@ export const Plugin = {
             Effect.gen(function* () {
               const run = yield* ownedRun(input.runID, context)
               const output = yield* OrchestratorWorkflow.locks.withLock(run)(
-                assigned(run, context.sessionID).pipe(Effect.andThen(workflow.submit(run, input.stage, input.suite))),
-              )
-              return { output, content: JSON.stringify(output) }
-            }).pipe(Effect.mapError(failed)),
-        })
-        editor.add({
-          name,
-          options: { codemode: false, permission: "backport" },
-          description:
-            "Validate the registered source suite on both source commits, or the adapted suite on the unpatched target. Uses Orchestrator's run state and AutoEnv's registered script; cannot run arbitrary paths or validate/export the final backport.",
-          input: Schema.Struct({ runID: OrchestratorWorkflow.RunID, stage: AuditorEvidence.Stage }),
-          output: OrchestratorTools.Validation,
-          execute: (input, context) =>
-            Effect.gen(function* () {
-              const run = yield* ownedRun(input.runID, context)
-              const output = yield* OrchestratorWorkflow.locks.withLock(run)(
-                assigned(run, context.sessionID).pipe(
-                  Effect.andThen(
-                    workflow.validate(run, input.stage, (command) =>
-                      permission.assert({ action: "shell", resources: [command], ...Permission.invocation(context) }),
-                    ),
-                  ),
-                ),
+                assigned(run, context.sessionID).pipe(Effect.andThen(workflow.submit(run, input.suite))),
               )
               return { output, content: JSON.stringify(output) }
             }).pipe(Effect.mapError(failed)),
@@ -101,7 +74,6 @@ export const Plugin = {
       Effect.sync(() => {
         if (event.agent === AuditorAgent.id) return
         delete event.tools[submit]
-        delete event.tools[name]
       }),
     )
   }),
